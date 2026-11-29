@@ -1574,8 +1574,18 @@ export function createHttpApi(
     async submitVerification(data: VerificationSubmission): Promise<FactoryVerification> {
       const res = await fetchJson<Partial<FactoryVerification>>("/api/v1/factory/verification", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          certificates: data.certificates?.map((cert) => ({ ...cert, imageUrl: toStoredMediaUrl(cert.imageUrl) })),
+        }),
       });
+      return normalizeVerification(res);
+    },
+
+    async uploadBusinessLicense(file: File): Promise<FactoryVerification> {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetchJson<Partial<FactoryVerification>>("/api/v1/factory/verification/license", { method: "POST", body });
       return normalizeVerification(res);
     },
 
@@ -1963,6 +1973,8 @@ function normalizeVerification(v: Partial<FactoryVerification> | null | undefine
     registrationDate: v?.registrationDate ?? undefined,
     factoryAddress: v?.factoryAddress ?? undefined,
     certifications: v?.certifications ?? [],
+    businessLicenseName: v?.businessLicenseName ?? undefined,
+    businessLicenseUploadedAt: v?.businessLicenseUploadedAt ?? undefined,
   };
 }
 

@@ -90,6 +90,8 @@ export interface AdminManufacturerDetail {
   certificateDocuments?: FactoryCertificate[];
   /** Membership plan code: basic, premium, vip or strategic. */
   membershipPlan?: string;
+  /** Business licence uploaded for verification (private); open it at /api/admin/manufacturers/{id}/license. */
+  businessLicenseName?: string; businessLicenseUploadedAt?: string;
 }
 
 export type ProductLimitRequestStatus = "PENDING" | "APPROVED" | "REJECTED";

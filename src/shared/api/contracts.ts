@@ -1,4 +1,5 @@
 import type { Category } from "@/entities/category";
+import type { FactoryCertificate } from "@/entities/factory-certificate";
 import type { Conversation, MessageOrderContext } from "@/entities/message";
 import type { Manufacturer } from "@/entities/manufacturer";
 import type { AppNotification } from "@/entities/notification";
@@ -289,6 +290,9 @@ export type FactoryVerification = {
   registrationDate?: string;
   factoryAddress?: string;
   certifications: string[];
+  /** File name of the uploaded business licence (private: only the factory and admins can open it). */
+  businessLicenseName?: string;
+  businessLicenseUploadedAt?: string;
 };
 
 export type VerificationSubmission = {
@@ -298,6 +302,8 @@ export type VerificationSubmission = {
   country?: string;
   factoryAddress: string;
   certifications: string[];
+  /** Copies of the ticked certifications; added to the factory's certificates. */
+  certificates?: FactoryCertificate[];
 };
 
 export type NewFactorySeek = {
@@ -366,6 +372,8 @@ export interface FactoryRepository {
   deleteSeek(id: string): Promise<void>;
   getVerification(): Promise<FactoryVerification>;
   submitVerification(data: VerificationSubmission): Promise<FactoryVerification>;
+  /** Upload the business licence (PDF or image) for verification; stored privately. */
+  uploadBusinessLicense(file: File): Promise<FactoryVerification>;
   /** Open (or reuse) the chat with the buyer who posted an RFQ. */
   openRfqConversation(rfqId: string): Promise<Conversation>;
   getRfqs(): Promise<RfqItem[]>;
