@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { ShieldCheck, Building2, CheckCircle2, Clock, AlertCircle, XCircle, Loader2, Paperclip, FileCheck2 } from "lucide-react";
+import { ShieldCheck, Building2, CheckCircle2, Clock, AlertCircle, XCircle, Loader2, Paperclip, FileCheck2, Plus, X } from "lucide-react";
 import type { FactoryVerification } from "@/shared/api/contracts";
 import { submitVerificationAction } from "./actions";
 import type { FactoryCertificate } from "@/entities/factory-certificate";
@@ -11,6 +11,17 @@ import { getApi } from "@/shared/api";
 import { useTranslations } from "next-intl";
 
 const AVAILABLE_CERTS = ["ISO 9001", "ISO 14001", "CE Certification", "RoHS Compliance", "BSCI Audit", "SGS Verified"];
+/** The backend keeps at most 20 certifications per factory. */
+const MAX_CERTS = 20;
+
+/** Certificate category for the profile: known presets by name, anything the factory typed is "Other". */
+function certCategory(cert: string): FactoryCertificate["category"] {
+  if (!AVAILABLE_CERTS.includes(cert)) return "Other";
+  if (cert.includes("Audit") || cert.includes("SGS")) return "Audit Report";
+  if (cert.includes("CE") || cert.includes("RoHS")) return "Safety & CE";
+  if (cert.includes("14001")) return "Environmental";
+  return "Quality";
+}
 
 const COUNTRIES = [
   "China",
@@ -67,6 +78,40 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
   const [factoryAddress, setFactoryAddress] = useState(initial.factoryAddress ?? "");
   const [selectedCerts, setSelectedCerts] = useState<string[]>(initial.certifications);
   const [certCopies, setCertCopies] = useState<Record<string, CertCopy>>({});
+  // Certifications not in the preset list, typed by the factory (e.g. "ISO 45001", "FDA")
+  const [otherCerts, setOtherCerts] = useState<string[]>(() =>
+    initial.certifications.filter((c) => !AVAILABLE_CERTS.includes(c)));
+  const [addingOther, setAddingOther] = useState(false);
+  const [otherName, setOtherName] = useState("");
+  const [otherError, setOtherError] = useState<string | null>(null);
+
+  function addOtherCert() {
+    const name = otherName.trim().replace(/\s+/g, " ");
+    if (name.length < 2) return setOtherError(t("seller.verify.enterCertificateName"));
+    const all = [...AVAILABLE_CERTS, ...otherCerts];
+    const existing = all.find((c) => c.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      // Already offered: just tick it
+      setSelectedCerts((prev) => (prev.includes(existing) ? prev : [...prev, existing]));
+    } else {
+      if (selectedCerts.length >= MAX_CERTS) return setOtherError(t("seller.verify.tooManyCertifications", { max: MAX_CERTS }));
+      setOtherCerts((prev) => [...prev, name]);
+      setSelectedCerts((prev) => [...prev, name]);
+    }
+    setOtherName("");
+    setOtherError(null);
+    setAddingOther(false);
+  }
+
+  function removeOtherCert(name: string) {
+    setOtherCerts((prev) => prev.filter((c) => c !== name));
+    setSelectedCerts((prev) => prev.filter((c) => c !== name));
+    setCertCopies((prev) => {
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  }
   const [license, setLicense] = useState<{ name?: string; uploading?: boolean; error?: string }>({
     name: initial.businessLicenseName,
   });
@@ -149,7 +194,7 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
           verified: false,
           custom: true,
           documentName: copy.name,
-          category: cert.includes("Audit") || cert.includes("SGS") ? "Audit Report" : cert.includes("CE") || cert.includes("RoHS") ? "Safety & CE" : cert.includes("14001") ? "Environmental" : "Quality",
+          category: certCategory(cert),
         }];
       }),
     });
@@ -364,9 +409,10 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
                     key={cert}
                     type="button"
                     aria-pressed={active}
-                    onClick={() =>
-                      setSelectedCerts((prev) => (active ? prev.filter((c) => c !== cert) : [...prev, cert]))
-                    }
+                    onClick={() => {
+                      if (!active && selectedCerts.length >= MAX_CERTS) return;
+                      setSelectedCerts((prev) => (active ? prev.filter((c) => c !== cert) : [...prev, cert]));
+                    }}
                     className={
                       active
                         ? "sf-btn-toggle flex items-center gap-1 rounded-full bg-brand-blue px-3 py-1.5 text-xs font-semibold text-white"
@@ -378,7 +424,62 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
                   </button>
                 );
               })}
+              {otherCerts.map((cert) => (
+                <span
+                  key={cert}
+                  className="flex items-center gap-1 rounded-full bg-brand-orange py-1.5 pl-3 pr-1.5 text-xs font-semibold text-white"
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  {cert}
+                  <button
+                    type="button"
+                    onClick={() => removeOtherCert(cert)}
+                    aria-label={t("seller.verify.removeCertificate", { name: cert })}
+                    className="ml-0.5 rounded-full p-0.5 hover:bg-white/20"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+              {!addingOther && (
+                <button
+                  type="button"
+                  onClick={() => { setAddingOther(true); setOtherError(null); }}
+                  className="sf-btn-add flex items-center gap-1 rounded-full border border-dashed border-brand-blue px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue-soft"
+                >
+                  <Plus className="h-3 w-3" />
+                  {t("seller.verify.addOtherCertificate")}
+                </button>
+              )}
             </div>
+            {addingOther && (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  autoFocus
+                  value={otherName}
+                  onChange={(e) => { setOtherName(e.target.value); setOtherError(null); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); addOtherCert(); }
+                    if (e.key === "Escape") { setAddingOther(false); setOtherName(""); }
+                  }}
+                  maxLength={120}
+                  placeholder={t("seller.verify.otherCertificatePlaceholder")}
+                  aria-label={t("seller.verify.otherCertificateName")}
+                  className="h-9 flex-1 rounded-lg border border-[#8c8c8c] bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                />
+                <div className="flex gap-2">
+                  <button type="button" onClick={addOtherCert}
+                    className="sf-btn-commit h-9 rounded-lg bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-blue-dark">
+                    {t("seller.verify.addCertificate")}
+                  </button>
+                  <button type="button" onClick={() => { setAddingOther(false); setOtherName(""); setOtherError(null); }}
+                    className="h-9 rounded-lg border border-line px-3 text-xs font-semibold text-ink-muted hover:bg-canvas">
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              </div>
+            )}
+            {otherError && <FieldError message={otherError} />}
             {selectedCerts.length > 0 && (
               <ul className="space-y-2 pt-1">
                 {selectedCerts.map((cert) => {
