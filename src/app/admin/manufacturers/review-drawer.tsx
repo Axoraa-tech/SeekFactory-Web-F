@@ -117,6 +117,21 @@ export function ReviewDrawer({ id, onClose, onReviewed }: {
                 <Field label="Tax ID" value={data.taxId} />
                 <Field label="Registered" value={data.registrationDate} />
                 <Field label="Factory address" value={data.factoryAddress} wide />
+                <div className="col-span-2">
+                  <dt className="text-xs text-slate-500">Business licence</dt>
+                  <dd className="mt-0.5 text-sm">
+                    {data.businessLicenseName ? (
+                      <a href={`/api/admin/manufacturers/${encodeURIComponent(data.id)}/license`} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-medium text-blue-600 hover:underline">
+                        <FileText className="h-3.5 w-3.5" />
+                        {data.businessLicenseName}
+                        {data.businessLicenseUploadedAt && <span className="font-normal text-slate-500">· {formatDate(data.businessLicenseUploadedAt)}</span>}
+                      </a>
+                    ) : (
+                      <span className="text-slate-400">Not uploaded</span>
+                    )}
+                  </dd>
+                </div>
                 <Field label="Certifications" value={data.certifications.join(", ")} wide />
               </Section>
 

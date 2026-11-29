@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { ShieldCheck, Building2, CheckCircle2, Clock, AlertCircle, XCircle, Loader2 } from "lucide-react";
+import { ShieldCheck, Building2, CheckCircle2, Clock, AlertCircle, XCircle, Loader2, Paperclip, FileCheck2 } from "lucide-react";
 import type { FactoryVerification } from "@/shared/api/contracts";
 import { submitVerificationAction } from "./actions";
+import type { FactoryCertificate } from "@/entities/factory-certificate";
+import { getApi } from "@/shared/api";
 import { useTranslations } from "next-intl";
 
 const AVAILABLE_CERTS = ["ISO 9001", "ISO 14001", "CE Certification", "RoHS Compliance", "BSCI Audit", "SGS Verified"];
@@ -23,6 +25,15 @@ const COUNTRIES = [
   "Germany",
   "Other",
 ];
+
+/** Business licence and certificate copies: a photo/scan or a PDF, up to 10 MB. */
+const DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const DOCUMENT_ACCEPT = "application/pdf,.pdf,image/jpeg,image/png,image/webp";
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const documentProblem = (file: File) => !DOCUMENT_TYPES.includes(file.type) || file.size > MAX_DOCUMENT_BYTES;
+
+/** A copy of one ticked certification, added to the factory's certificates on submit. */
+type CertCopy = { number: string; expiry: string; url?: string; name?: string; uploading?: boolean; error?: string };
 
 type FieldErrors = {
   companyRegNumber?: string;
@@ -55,8 +66,40 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
   const [regDate, setRegDate] = useState(initial.registrationDate ?? "");
   const [factoryAddress, setFactoryAddress] = useState(initial.factoryAddress ?? "");
   const [selectedCerts, setSelectedCerts] = useState<string[]>(initial.certifications);
+  const [certCopies, setCertCopies] = useState<Record<string, CertCopy>>({});
+  const [license, setLicense] = useState<{ name?: string; uploading?: boolean; error?: string }>({
+    name: initial.businessLicenseName,
+  });
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+
+  // Uploaded straight away and stored privately: only SeekFactory's verification team (and the factory) can open it
+  async function uploadLicense(file: File | undefined) {
+    if (!file) return;
+    if (documentProblem(file)) return setLicense((prev) => ({ ...prev, error: t("seller.verify.documentTypeError") }));
+    setLicense((prev) => ({ ...prev, uploading: true, error: undefined }));
+    try {
+      const updated = await getApi().factory.uploadBusinessLicense(file);
+      setLicense({ name: updated.businessLicenseName ?? file.name });
+    } catch (err) {
+      setLicense((prev) => ({ ...prev, uploading: false, error: err instanceof Error ? err.message : t("chat.attach.uploadFailedPleaseRetry") }));
+    }
+  }
+
+  const updateCopy = (cert: string, patch: Partial<CertCopy>) =>
+    setCertCopies((prev) => ({ ...prev, [cert]: { ...(prev[cert] ?? { number: "", expiry: "" }), ...patch } }));
+
+  async function uploadCertCopy(cert: string, file: File | undefined) {
+    if (!file) return;
+    if (documentProblem(file)) return updateCopy(cert, { error: t("seller.verify.documentTypeError") });
+    updateCopy(cert, { uploading: true, error: undefined });
+    try {
+      const media = await getApi().factory.uploadMedia(file, "document");
+      updateCopy(cert, { uploading: false, url: media.url, name: file.name });
+    } catch (err) {
+      updateCopy(cert, { uploading: false, error: err instanceof Error ? err.message : t("chat.attach.uploadFailedPleaseRetry") });
+    }
+  }
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Local date (not UTC), so users in India can pick "today" early in the morning
@@ -77,7 +120,7 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || license.uploading || Object.values(certCopies).some((c) => c.uploading)) return;
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.values(validationErrors).some(Boolean)) return;
@@ -92,6 +135,23 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
       country: country === "Other" ? undefined : country,
       factoryAddress,
       certifications: selectedCerts,
+      // Ticked certifications with an attached copy also become certificates on the profile
+      certificates: selectedCerts.flatMap((cert): FactoryCertificate[] => {
+        const copy = certCopies[cert];
+        if (!copy?.url) return [];
+        return [{
+          id: `verify-${cert.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+          title: cert,
+          issuer: "",
+          certNumber: copy.number.trim(),
+          expiryDate: copy.expiry || undefined,
+          imageUrl: copy.url,
+          verified: false,
+          custom: true,
+          documentName: copy.name,
+          category: cert.includes("Audit") || cert.includes("SGS") ? "Audit Report" : cert.includes("CE") || cert.includes("RoHS") ? "Safety & CE" : cert.includes("14001") ? "Environmental" : "Quality",
+        }];
+      }),
     });
     setSubmitting(false);
     if (!result.ok) {
@@ -259,6 +319,34 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
               />
               {errors.factoryAddress && <FieldError message={errors.factoryAddress} />}
             </div>
+
+            <div className="rounded-lg border border-dashed border-[#8c8c8c] p-3">
+              <p className="text-xs font-semibold text-ink">{t("seller.verify.businessLicense")}</p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">{t("seller.verify.businessLicenseHint")}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <label className="sf-btn-add inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">
+                  {license.uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                  {license.name ? t("seller.verify.replaceFile") : t("seller.verify.uploadBusinessLicense")}
+                  <input
+                    type="file"
+                    accept={DOCUMENT_ACCEPT}
+                    className="sr-only"
+                    aria-label={t("seller.verify.uploadBusinessLicense")}
+                    disabled={license.uploading}
+                    onChange={(e) => { void uploadLicense(e.target.files?.[0]); e.target.value = ""; }}
+                  />
+                </label>
+                {license.name && !license.uploading && (
+                  <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t("seller.verify.uploadedName", { name: license.name })}</span>
+                    <a href="/api/proxy/api/v1/factory/verification/license" target="_blank" rel="noopener noreferrer"
+                      className="ml-1 shrink-0 text-brand-blue underline">{t("seller.verify.viewFile")}</a>
+                  </span>
+                )}
+              </div>
+              {license.error && <FieldError message={license.error} />}
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -291,6 +379,55 @@ export function VerificationForm({ initial, factoryName, factoryCountry }: Props
                 );
               })}
             </div>
+            {selectedCerts.length > 0 && (
+              <ul className="space-y-2 pt-1">
+                {selectedCerts.map((cert) => {
+                  const copy = certCopies[cert] ?? { number: "", expiry: "" };
+                  return (
+                    <li key={cert} className="rounded-lg border border-line bg-neutral-50/60 p-2.5">
+                      <p className="text-xs font-semibold text-ink">{cert}</p>
+                      <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_9rem_auto] sm:items-center">
+                        <input
+                          value={copy.number}
+                          onChange={(e) => updateCopy(cert, { number: e.target.value })}
+                          maxLength={120}
+                          placeholder={t("seller.verify.certificateNumber")}
+                          aria-label={`${cert} ${t("seller.verify.certificateNumber")}`}
+                          className="h-9 w-full rounded-lg border border-[#8c8c8c] bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                        />
+                        <input
+                          type="date"
+                          value={copy.expiry}
+                          onChange={(e) => updateCopy(cert, { expiry: e.target.value })}
+                          aria-label={`${cert} ${t("seller.verify.validUntil")}`}
+                          title={t("seller.verify.validUntil")}
+                          className="h-9 w-full rounded-lg border border-[#8c8c8c] bg-white px-2 text-xs outline-none focus:border-brand-blue"
+                        />
+                        <label className="sf-btn-add inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink hover:bg-canvas">
+                          {copy.uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                          {copy.url ? t("seller.verify.replaceFile") : t("seller.verify.attachCertificateCopy")}
+                          <input
+                            type="file"
+                            accept={DOCUMENT_ACCEPT}
+                            className="sr-only"
+                            aria-label={`${cert} ${t("seller.verify.attachCertificateCopy")}`}
+                            disabled={copy.uploading}
+                            onChange={(e) => { void uploadCertCopy(cert, e.target.files?.[0]); e.target.value = ""; }}
+                          />
+                        </label>
+                      </div>
+                      {copy.url && copy.name && (
+                        <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-semibold text-emerald-700">
+                          <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
+                          {t("seller.verify.uploadedName", { name: copy.name })}
+                        </p>
+                      )}
+                      {copy.error && <FieldError message={copy.error} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           <p className="rounded-lg bg-brand-blue-soft px-3 py-2 text-[11px] leading-relaxed text-brand-blue">
