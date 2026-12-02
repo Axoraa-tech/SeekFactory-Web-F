@@ -31,6 +31,13 @@ export type CurrencyOption = {
 export const LANGUAGES: LanguageOption[] = [
   { code: "EN", name: "English", nativeName: "English", flag: "🇬🇧" },
   { code: "ZH", name: "Chinese (Simplified)", nativeName: "中文", flag: "🇨🇳" },
+  { code: "ES", name: "Spanish", nativeName: "Español", flag: "🇪🇸" },
+  { code: "HI", name: "Hindi", nativeName: "हिन्दी", flag: "🇮🇳" },
+  { code: "DE", name: "German", nativeName: "Deutsch", flag: "🇩🇪" },
+  { code: "FR", name: "French", nativeName: "Français", flag: "🇫🇷" },
+  { code: "JA", name: "Japanese", nativeName: "日本語", flag: "🇯🇵" },
+  { code: "AR", name: "Arabic", nativeName: "العربية", flag: "🇸🇦" },
+  { code: "PT", name: "Portuguese", nativeName: "Português", flag: "🇧🇷" },
 ];
 
 export const CURRENCIES: CurrencyOption[] = [
@@ -46,14 +53,14 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: "SGD", name: "Singapore Dollar", symbol: "SG$" },
 ];
 
-const languageFor = (locale: Locale) => (locale === "zh" ? LANGUAGES[1] : LANGUAGES[0]);
+const languageFor = (locale: Locale) => LANGUAGES.find((l) => l.code.toLowerCase() === locale) ?? LANGUAGES[0];
 
 /**
  * Remembers the language for a year. The server reads the cookie, so every page is rendered in
  * the chosen language from the first byte (no English flash after a reload).
  */
 function persistLocale(locale: Locale) {
-  const code = locale === "zh" ? "ZH" : "EN";
+  const code = locale.toUpperCase();
   document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=31536000; SameSite=Lax`;
   try {
     localStorage.setItem(LOCALE_COOKIE, code);

@@ -281,7 +281,7 @@ export function FactoryDashboard({
   async function handleSetProductListed(id: string, listed: boolean) {
     const result = await setProductListedAction(id, listed);
     if (!result.ok) {
-      setNotice(t("seller.dashboard.couldNotProduct", { listed: listed ? "relist" : "pause", error: result.error }));
+      setNotice(t(listed ? "seller.dashboard.couldNotRelistProduct" : "seller.dashboard.couldNotPauseProduct", { error: result.error }));
       return;
     }
     const updated = toSellerProduct(result.data, allCategories);
@@ -334,7 +334,7 @@ export function FactoryDashboard({
   async function handleSetSeekListed(id: string, listed: boolean) {
     const result = await setSeekListedAction(id, listed);
     if (!result.ok) {
-      setNotice(t("seller.dashboard.couldNotVideo", { listed: listed ? "relist" : "pause", error: result.error }));
+      setNotice(t(listed ? "seller.dashboard.couldNotRelistVideo" : "seller.dashboard.couldNotPauseVideo", { error: result.error }));
       return;
     }
     setSeeks((prev) =>

@@ -70,6 +70,12 @@ export interface AdminProductRow {
 
 export type VerificationStatus = "PENDING" | "APPROVED" | "REJECTED";
 
+/** A category as the backend returns it. */
+export interface AdminCategory {
+  id: string; slug: string; name: string; parentId?: string | null; icon?: string;
+  listingCount?: number; displayOrder?: number | null;
+}
+
 /** The full application an admin reviews — everything the factory has supplied. */
 export interface AdminManufacturerDetail {
   id: string; slug: string; name: string; logoUrl?: string; coverUrl?: string;
@@ -246,6 +252,12 @@ export const adminData = {
   /** Buyer-site order of sibling categories (main categories, or one category's subcategories). */
   reorderCategories: (ids: string[]) =>
     adminRequest<unknown>("categories/order", { method: "PUT", body: JSON.stringify({ ids }) }),
+  /** Add a main category (no parentId) or a subcategory of a main category. */
+  createCategory: (input: { name: string; parentId?: string }) =>
+    adminRequest<AdminCategory>("categories", { method: "POST", body: JSON.stringify(input) }),
+  /** Delete a category without subcategories; its products move to `moveProductsTo` (required when it has any). */
+  deleteCategory: (id: string, moveProductsTo?: string) =>
+    adminRequest<{ movedProducts: number }>(`categories/${encodeURIComponent(id)}`, { method: "DELETE", query: { moveProductsTo } }),
 
   /** Email alerts to admins: on/off, recipients and which events. */
   alerts: () => adminRequest<AdminAlertSettings>("settings/alerts"),
