@@ -1114,9 +1114,11 @@
       "supportsPdfPngJpgOrWebp": "支持 PDF、PNG、JPG 或 WebP，最大 20 MB"
     },
     "dashboard": {
-      "couldNotProduct": "产品{listed}失败：{error}",
+      "couldNotRelistProduct": "产品重新上架失败：{error}",
+      "couldNotPauseProduct": "产品暂停失败：{error}",
       "couldNotDeleteProduct": "产品删除失败：{error}",
-      "couldNotVideo": "视频{listed}失败：{error}",
+      "couldNotRelistVideo": "视频重新上架失败：{error}",
+      "couldNotPauseVideo": "视频暂停失败：{error}",
       "couldNotDeleteVideoSeek": "视频希克删除失败：{error}",
       "verificationDeclinedYourFactoryIs": "认证未通过{rejectionReason}。在通过认证之前，你的工厂对采购商不可见。",
       "verificationIsInReviewYour": "认证审核中。SeekFactory 批准你的工厂后，采购商即可看到你的产品和希克。",

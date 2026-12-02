@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Banknote, Building2, Clapperboard, CreditCard, FileText, LayoutDashboard, ListChecks, PackagePlus, Settings, Users } from "lucide-react";
+import { Banknote, Building2, Clapperboard, CreditCard, FileText, FolderTree, LayoutDashboard, ListChecks, PackagePlus, Settings, Users } from "lucide-react";
 import { PendingBadge } from "@/features/admin/pending-approvals";
 
 const ADMIN_NAV = [
@@ -11,6 +11,7 @@ const ADMIN_NAV = [
   { href: "/admin/manufacturers", label: "Manufacturers", icon: Building2 },
   { href: "/admin/rfqs", label: "RFQs Queue", icon: FileText },
   { href: "/admin/content", label: "Content", icon: ListChecks },
+  { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/showcase", label: "Seek Showcase", icon: Clapperboard },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
   { href: "/admin/upgrade-requests", label: "Upgrade Requests", icon: PackagePlus },

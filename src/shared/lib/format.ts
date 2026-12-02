@@ -67,6 +67,8 @@ export function formatRelativeTime(value: string | undefined, locale: string = "
   if (Number.isNaN(time)) return value;
   const zh = locale.startsWith("zh");
   const seconds = Math.round((Date.now() - time) / 1000);
+  // Other languages: the platform's own wording ("hace 5 min", "vor 3 Std.")
+  if (!zh && !locale.startsWith("en")) return relativeIn(locale, seconds, time);
   if (seconds < 60) return zh ? "刚刚" : "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return zh ? `${minutes} 分钟前` : `${minutes}m ago`;
@@ -82,4 +84,21 @@ export function formatRelativeTime(value: string | undefined, locale: string = "
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/** Relative time in any language the runtime knows, with the same steps as English/Chinese above. */
+function relativeIn(locale: string, seconds: number, time: number): string {
+  try {
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+    if (seconds < 60) return rtf.format(0, "second");
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return rtf.format(-minutes, "minute");
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return rtf.format(-hours, "hour");
+    const days = Math.floor(hours / 24);
+    if (days < 7) return rtf.format(-days, "day");
+    return new Date(time).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  } catch {
+    return new Date(time).toISOString().slice(0, 10);
+  }
 }

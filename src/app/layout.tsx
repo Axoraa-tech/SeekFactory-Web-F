@@ -1,3 +1,4 @@
+import { RTL_LOCALES, htmlLang, toLocale } from "@/i18n/config";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     prefetchDNS(origin);
   }
   return (
-    <html lang={locale === "zh" ? "zh-CN" : "en"} suppressHydrationWarning>
+    <html lang={htmlLang(toLocale(locale))} dir={RTL_LOCALES.includes(toLocale(locale)) ? "rtl" : "ltr"} suppressHydrationWarning>
       <body className={`${sans.variable} font-sans antialiased`}>
         {DIRECT_THUMBS && (
           // Before any image: a missing direct thumbnail switches to the API, which makes it

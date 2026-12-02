@@ -1114,9 +1114,11 @@
       "supportsPdfPngJpgOrWebp": "PDF, PNG, JPG or WebP, up to 20 MB"
     },
     "dashboard": {
-      "couldNotProduct": "Could not {listed} product: {error}",
+      "couldNotRelistProduct": "Could not relist product: {error}",
+      "couldNotPauseProduct": "Could not pause product: {error}",
       "couldNotDeleteProduct": "Could not delete product: {error}",
-      "couldNotVideo": "Could not {listed} video: {error}",
+      "couldNotRelistVideo": "Could not relist video: {error}",
+      "couldNotPauseVideo": "Could not pause video: {error}",
       "couldNotDeleteVideoSeek": "Could not delete video seek: {error}",
       "verificationDeclinedYourFactoryIs": "Verification declined{rejectionReason}. Your factory is hidden from buyers until it is approved.",
       "verificationIsInReviewYour": "Verification is in review. Your products and seeks become visible to buyers once SeekFactory approves your factory.",
