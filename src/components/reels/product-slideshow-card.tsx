@@ -292,8 +292,10 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
           </div>
         </SupplierLockOverlay>
 
-        {/* Price, Chat, Add to Cart, Buy Now for the product on show */}
-        <div className={cn("glass-tile rounded-2xl px-3", fill ? "flex h-[52px] items-center [&>*]:w-full" : "py-2.5")}>
+        {/* Price, Chat, Add to Cart, Buy Now and the engagement bar in one panel (no gap between
+            them), as on a seek video */}
+        <div className="glass-tile overflow-hidden rounded-2xl">
+        <div className={cn("px-3", fill ? "flex h-[52px] items-center [&>*]:w-full" : "py-2.5")}>
           <ProductActionBar
             key={product.id}
             productId={product.id}
@@ -312,7 +314,7 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
 
         {/* Engagement bar for the product on show, styled like a seek's. Products have no comments,
             so "comment" asks the factory in chat. */}
-        <div className="glass-tile flex select-none items-center justify-between rounded-2xl p-1 text-xs">
+        <div className="flex select-none items-center justify-between border-t border-[rgba(28,22,22,0.06)] p-1 text-xs">
           <FactoryChatLink
             slug={manufacturer.slug}
             manufacturerId={manufacturer.id}
@@ -386,6 +388,7 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
             <Bookmark className={cn("h-3.5 w-3.5", saved && "fill-brand-blue")} />
             <span className="text-[11px] font-medium">{saved ? t("common.saved") : t("common.save")}</span>
           </button>
+        </div>
         </div>
       </div>
     </article>
