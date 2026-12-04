@@ -1699,5 +1699,9 @@
     "couldNotUpdate": "无法更新库存：{error}",
     "setStock": "设置库存状态",
     "unavailableHint": "暂时缺货——您仍可联系工厂或申请报价。"
+  },
+  "chatPopup": {
+    "openInMessages": "在消息中打开",
+    "typeMessage": "输入消息…"
   }
 }

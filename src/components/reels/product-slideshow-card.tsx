@@ -1,5 +1,6 @@
 "use client";
 
+import { FactoryChatLink } from "@/features/messages/chat-popup";
 import { SupplierName } from "@/features/subscription";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -303,6 +304,7 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
             moq={product.moq}
             productSlug={product.slug}
             manufacturerSlug={manufacturer.slug}
+            manufacturerId={manufacturer.id}
             stockStatus={product.stockStatus}
             size="sm"
           />
@@ -311,14 +313,15 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
         {/* Engagement bar for the product on show, styled like a seek's. Products have no comments,
             so "comment" asks the factory in chat. */}
         <div className="glass-tile flex select-none items-center justify-between rounded-2xl p-1 text-xs">
-          <Link
-            href={`/messages?with=${manufacturer.slug}`}
+          <FactoryChatLink
+            slug={manufacturer.slug}
+            manufacturerId={manufacturer.id}
             aria-label={t("showcase.products.askFactory")}
             title={t("showcase.products.askFactory")}
             className="sf-btn-soft flex flex-1 items-center justify-center gap-1 rounded-xl px-2 py-1 text-ink-muted transition hover:bg-white/90 hover:text-brand-blue hover:shadow-xs"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-          </Link>
+          </FactoryChatLink>
 
           <span className="h-4 w-px bg-[rgba(28,22,22,0.08)]" />
 

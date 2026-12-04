@@ -11,6 +11,7 @@ import type { Manufacturer } from "@/entities/manufacturer";
 import type { Conversation } from "@/entities/message";
 import type { Product } from "@/entities/product";
 import type { BuyerProfile } from "@/entities/user";
+import { ChatPopupProvider } from "@/features/messages/chat-popup";
 
 type Props = {
   user: BuyerProfile | null;
@@ -39,6 +40,7 @@ export function AppShell({
   showRight = false,
 }: Props) {
   return (
+    <ChatPopupProvider user={user}>
     <div className="site-canvas min-h-screen pb-16 lg:pb-0">
       <TopNav
         user={user}
@@ -78,5 +80,6 @@ export function AppShell({
       <TimedAuthPrompt user={user} />
       <BackToTop />
     </div>
+    </ChatPopupProvider>
   );
 }
