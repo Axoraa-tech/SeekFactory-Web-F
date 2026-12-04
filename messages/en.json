@@ -1371,6 +1371,12 @@
       "mustExceed": "Choose more than your current limit of {limit} products.",
       "messageTooLong": "Message must be at most 1000 characters.",
       "close": "Close"
+    },
+    "approval": {
+      "pendingTitle": "Video uploads are locked until your account is approved",
+      "pendingBody": "Your factory account is awaiting approval by SeekFactory. You can upload videos once an admin approves it.",
+      "rejectedTitle": "Your factory account was not approved",
+      "rejectedBody": "Your account was not approved{reason}. Update your details and resubmit; you can upload videos again once it is approved."
     }
   },
   "chat": {

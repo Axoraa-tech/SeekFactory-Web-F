@@ -1371,6 +1371,12 @@
       "mustExceed": "请选择大于当前上限 {limit} 的数量。",
       "messageTooLong": "留言最多 1000 个字符。",
       "close": "关闭"
+    },
+    "approval": {
+      "pendingTitle": "账户审核通过前无法上传视频",
+      "pendingBody": "您的工厂账户正在等待 SeekFactory 审核。管理员批准后即可上传视频。",
+      "rejectedTitle": "您的工厂账户未通过审核",
+      "rejectedBody": "您的账户未通过审核{reason}。请更新资料并重新提交，审核通过后即可再次上传视频。"
     }
   },
   "chat": {
