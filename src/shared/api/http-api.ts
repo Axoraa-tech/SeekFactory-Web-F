@@ -39,6 +39,7 @@ import type {
 } from "@/shared/api/contracts";
 import type { CartItem } from "@/entities/order";
 import type { BuyerPlan, ExchangeRates, PlanPayment, PlanPaymentInput } from "@/entities/plan";
+import type { ManufacturerPlanPrice } from "./contracts";
 import type { NotificationType } from "@/entities/notification";
 import type { PriceTier } from "@/entities/product";
 import type { RfqQuote } from "@/entities/rfq";
@@ -1386,6 +1387,11 @@ export function createHttpApi(
     async listBuyerPlans(): Promise<BuyerPlan[]> {
       const list = await fetchJson<BuyerPlan[]>("/api/v1/pricing/buyer-plans");
       return list.map((p) => ({ ...p, priceInr: Number(p.priceInr), priceCny: Number(p.priceCny) }));
+    },
+
+    async listManufacturerPlans(): Promise<ManufacturerPlanPrice[]> {
+      const list = await fetchJson<ManufacturerPlanPrice[]>("/api/v1/pricing/manufacturer-plans");
+      return list.map((p) => ({ ...p, priceUsd: Number(p.priceUsd) }));
     },
 
     async getExchangeRates(): Promise<ExchangeRates> {

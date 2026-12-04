@@ -124,6 +124,13 @@ export interface AdminPlan {
   id: string; name: string; priceUsd: number; featuresJson?: string; manufacturerCount: number; createdAt?: string;
 }
 
+export interface AdminManufacturerPlan {
+  code: "basic" | "premium" | "vip" | "strategic";
+  name: string;
+  priceUsd: number;
+  productLimit: number;
+}
+
 export interface AdminBuyerPlan {
   /** Lower case: free, pro, enterprise */
   code: string; name: string; priceInr: number; priceCny: number; features: string[];
@@ -239,6 +246,10 @@ export const adminData = {
   paymentProofUrl: (id: string) => `/api/admin/payments/${id}/proof`,
 
   buyerPlans: () => adminRequest<AdminBuyerPlan[]>("pricing/buyer-plans"),
+  /** Factory membership plans (seller hub "Global Enterprise Membership Plans"): annual USD price. */
+  manufacturerPlans: () => adminRequest<AdminManufacturerPlan[]>("pricing/manufacturer-plans"),
+  setManufacturerPlanPrice: (code: string, priceUsd: number) =>
+    adminRequest<void>(`pricing/manufacturer-plans/${code}`, { method: "PUT", body: JSON.stringify({ priceUsd }) }),
   setBuyerPlanPrice: (code: string, prices: { priceInr: number; priceCny: number }) =>
     adminRequest<void>(`pricing/buyer-plans/${code}`, { method: "PUT", body: JSON.stringify(prices) }),
 

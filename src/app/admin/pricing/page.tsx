@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, Pencil } from "lucide-react";
 import { AdminApiError, adminData, type AdminBuyerPlan } from "@/shared/api/admin-api";
 import { Modal, PageHeader, Pill, useToast } from "@/features/admin/ui";
+import { FactoryPlansSection } from "./factory-plans-section";
 
 type Draft = { code: string; name: string; priceInr: string; priceCny: string };
 
@@ -54,7 +55,7 @@ export default function PricingConfigPage() {
     <div>
       <PageHeader
         title="Pricing Config"
-        subtitle="Monthly prices buyers pay for each membership plan. Changes apply to the buyer upgrade screen immediately."
+        subtitle="Buyer plans (monthly) and factory membership plans (yearly). Changes apply to the upgrade screens immediately."
       />
 
       {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error} <button onClick={load} className="underline font-medium">Retry</button></p>}
@@ -112,6 +113,8 @@ export default function PricingConfigPage() {
           </form>
         )}
       </Modal>
+
+      <FactoryPlansSection />
     </div>
   );
 }
