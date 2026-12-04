@@ -1705,5 +1705,9 @@
     "couldNotUpdate": "Could not update stock: {error}",
     "setStock": "Set stock status",
     "unavailableHint": "Currently unavailable — you can still message the factory or request a quote."
+  },
+  "chatPopup": {
+    "openInMessages": "Open in Messages",
+    "typeMessage": "Type a message…"
   }
 }

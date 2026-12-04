@@ -1,5 +1,6 @@
 "use client";
 
+import { FactoryChatLink } from "@/features/messages/chat-popup";
 import { formatPriceRange } from "@/shared/lib/price-range";
 import { SupplierName } from "@/features/subscription";
 import { useCallback, useEffect, useState } from "react";
@@ -236,11 +237,11 @@ function RecommendedProductCard({
         {/* Same icons as a seek: ask the factory, share, like, views, save (icons only, no labels) */}
         <div className="flex items-center justify-between rounded-xl bg-canvas/60 p-0.5 text-xs">
           {factory?.slug && (
-            <Link prefetch={false} href={`/messages?with=${factory.slug}`}
+            <FactoryChatLink slug={factory.slug} manufacturerId={factory.id}
               aria-label={t("showcase.products.askFactory")} title={t("showcase.products.askFactory")}
               className={ACTION}>
               <MessageCircle className="h-4 w-4" />
-            </Link>
+            </FactoryChatLink>
           )}
           <button type="button" disabled={sharing.pending} onClick={(event) => { event.stopPropagation(); void sharing.share(); }}
             aria-label={t("showcase.single.shareProduct")}

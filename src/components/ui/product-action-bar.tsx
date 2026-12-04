@@ -10,6 +10,7 @@ import { minimumOrderQuantity } from "@/shared/lib/quantity";
 import { AddToCartModal } from "@/features/orders/add-to-cart-modal";
 import type { StockStatus } from "@/entities/product";
 import { formatPriceRange } from "@/shared/lib/price-range";
+import { FactoryChatLink } from "@/features/messages/chat-popup";
 
 type ProductActionBarProps = {
   /** Needed for "Add to cart". */
@@ -24,6 +25,8 @@ type ProductActionBarProps = {
   productSlug?: string;
   productName?: string;
   manufacturerSlug?: string;
+  /** Lets the chat window open the conversation without looking the factory up. */
+  manufacturerId?: string;
   /** Open the add-to-cart dialog on mount (after signing in from it). */
   autoOpenOrder?: boolean;
   /** OUT_OF_STOCK swaps cart/checkout for a disabled button; chat and quotes stay available. */
@@ -44,6 +47,7 @@ export function ProductActionBar({
   productSlug,
   productName,
   manufacturerSlug,
+  manufacturerId,
   autoOpenOrder = false,
   stockStatus,
   size = "md",
@@ -123,9 +127,9 @@ export function ProductActionBar({
         )}
       >
         {/* 1. Chat with Manufacturer Button */}
-        <Link
-          href={manufacturerSlug ? `/messages?with=${manufacturerSlug}` : "/messages"}
-          onClick={(e) => e.stopPropagation()}
+        <FactoryChatLink
+          slug={manufacturerSlug}
+          manufacturerId={manufacturerId}
           className={cn(
             "sf-btn-soft inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 hover:border-brand-blue/40 hover:bg-blue-50/60 hover:text-brand-blue transition-all active:scale-95 shadow-2xs whitespace-nowrap",
             isSmall ? "h-8 px-2.5 text-xs" : isLarge ? "h-12 px-5 text-sm w-full sm:w-auto" : "h-9 px-3 text-xs",
@@ -135,7 +139,7 @@ export function ProductActionBar({
         >
           <MessageSquare className={cn(isSmall ? "h-3.5 w-3.5" : "h-4 w-4", "text-brand-blue")} />
           <span className="truncate">{t("common.chat", "Chat")}</span>
-        </Link>
+        </FactoryChatLink>
 
         {isOutOfStock && (
           /* Out of stock: no cart/checkout, buyers can still chat or request a quote */

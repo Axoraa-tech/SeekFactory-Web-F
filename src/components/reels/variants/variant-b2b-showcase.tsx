@@ -365,6 +365,7 @@ export function VariantB2bShowcase({ reel, manufacturer, productSlug, onExpand, 
               hideMoq
               productSlug={product?.slug ?? productSlug}
               manufacturerSlug={manufacturer.slug}
+              manufacturerId={manufacturer.id}
               stockStatus={product?.stockStatus}
               size="sm"
             />
