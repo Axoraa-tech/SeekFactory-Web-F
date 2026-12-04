@@ -1371,6 +1371,12 @@
       "mustExceed": "Wählen Sie mehr als Ihr aktuelles Limit von {limit} Produkten.",
       "messageTooLong": "Die Nachricht darf höchstens 1000 Zeichen lang sein.",
       "close": "Schließen"
+    },
+    "approval": {
+      "pendingTitle": "Video-Uploads sind gesperrt, bis Ihr Konto freigegeben ist",
+      "pendingBody": "Ihr Fabrikkonto wartet auf die Freigabe durch SeekFactory. Sie können Videos hochladen, sobald ein Administrator es freigibt.",
+      "rejectedTitle": "Ihr Fabrikkonto wurde nicht freigegeben",
+      "rejectedBody": "Ihr Konto wurde nicht freigegeben{reason}. Aktualisieren Sie Ihre Angaben und reichen Sie sie erneut ein; nach der Freigabe können Sie wieder Videos hochladen."
     }
   },
   "chat": {

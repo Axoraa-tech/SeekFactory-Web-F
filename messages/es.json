@@ -1371,6 +1371,12 @@
       "mustExceed": "Elige más que tu límite actual de {limit} productos.",
       "messageTooLong": "El mensaje debe tener como máximo 1000 caracteres.",
       "close": "Cerrar"
+    },
+    "approval": {
+      "pendingTitle": "La subida de videos está bloqueada hasta que se apruebe tu cuenta",
+      "pendingBody": "Tu cuenta de fábrica está pendiente de aprobación por SeekFactory. Podrás subir videos cuando un administrador la apruebe.",
+      "rejectedTitle": "Tu cuenta de fábrica no fue aprobada",
+      "rejectedBody": "Tu cuenta no fue aprobada{reason}. Actualiza tus datos y vuelve a enviarlos; podrás subir videos cuando se apruebe."
     }
   },
   "chat": {

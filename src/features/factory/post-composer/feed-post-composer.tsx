@@ -12,6 +12,8 @@ import type { NewFactoryProduct, NewFactorySeek } from "@/shared/api/contracts";
 import { createProductAction, createSeekAction } from "../actions";
 import type { LinkableProduct } from "./seek-composer-modal";
 import { OPEN_COMPOSER_EVENT, type ComposerMode } from "./events";
+import { seekPostingBlock, type SeekPostingBlock } from "../approval/seek-posting";
+import { SeekApprovalNotice } from "../approval/seek-approval-notice";
 
 // Only opened on demand: keep the modals' code out of the home feed's first load
 const SeekComposerModal = dynamic(() => import("./seek-composer-modal").then((m) => m.SeekComposerModal), { ssr: false });
@@ -32,6 +34,18 @@ export function FeedPostComposer({ author, categories }: Props) {
   const [productOpen, setProductOpen] = useState(false);
   const [products, setProducts] = useState<LinkableProduct[] | null>(null);
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
+  // Pending or rejected factories cannot post videos: shown instead of the composer
+  const [seekBlock, setSeekBlock] = useState<SeekPostingBlock | null>(null);
+  const [showSeekBlock, setShowSeekBlock] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getApi()
+      .factory.getVerification()
+      .then((v) => { if (live) setSeekBlock(seekPostingBlock(v)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   const loadProducts = useCallback(() => {
     if (products) return;
@@ -43,14 +57,16 @@ export function FeedPostComposer({ author, categories }: Props) {
 
   const open = useCallback(
     (mode: ComposerMode) => {
-      if (mode === "seek") {
+      if (mode === "seek" && seekBlock) {
+        setShowSeekBlock(true);
+      } else if (mode === "seek") {
         loadProducts();
         setSeekOpen(true);
       } else {
         setProductOpen(true);
       }
     },
-    [loadProducts],
+    [loadProducts, seekBlock],
   );
 
   useEffect(() => {
@@ -108,6 +124,12 @@ export function FeedPostComposer({ author, categories }: Props) {
           </button>
         </div>
       </div>
+
+      {showSeekBlock && seekBlock && (
+        <div className="mt-2">
+          <SeekApprovalNotice block={seekBlock} onClose={() => setShowSeekBlock(false)} />
+        </div>
+      )}
 
       {seekOpen && (
         <SeekComposerModal

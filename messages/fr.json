@@ -1371,6 +1371,12 @@
       "mustExceed": "Choisissez une valeur supérieure à votre limite actuelle de {limit} produits.",
       "messageTooLong": "Le message ne doit pas dépasser 1000 caractères.",
       "close": "Fermer"
+    },
+    "approval": {
+      "pendingTitle": "Les vidéos sont bloquées jusqu'à l'approbation de votre compte",
+      "pendingBody": "Votre compte usine est en attente d'approbation par SeekFactory. Vous pourrez publier des vidéos dès qu'un administrateur l'aura approuvé.",
+      "rejectedTitle": "Votre compte usine n'a pas été approuvé",
+      "rejectedBody": "Votre compte n'a pas été approuvé{reason}. Mettez à jour vos informations et soumettez-les à nouveau ; vous pourrez publier des vidéos une fois approuvé."
     }
   },
   "chat": {

@@ -51,6 +51,8 @@ import { SalesproTopbar } from "./components/salespro-topbar";
 import { SalesproOverviewView } from "./components/salespro-overview-view";
 import { ProductsTab } from "./tabs/products-tab";
 import { SeeksTab } from "./tabs/seeks-tab";
+import { seekPostingBlock } from "./approval/seek-posting";
+import { SeekApprovalNotice } from "./approval/seek-approval-notice";
 import { RfqsTab } from "./tabs/rfqs-tab";
 import { MessagesTab } from "./tabs/messages-tab";
 import { ProfileTab } from "./tabs/profile-tab";
@@ -175,6 +177,13 @@ export function FactoryDashboard({
   // Modals state
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [isAddSeekOpen, setIsAddSeekOpen] = useState(false);
+  // Pending or rejected factories cannot post videos (the API refuses too): say why instead
+  const seekBlock = seekPostingBlock(verification);
+  const [showSeekBlock, setShowSeekBlock] = useState(false);
+  const openAddSeek = () => {
+    if (seekBlock) setShowSeekBlock(true);
+    else setIsAddSeekOpen(true);
+  };
   // A product created from inside the seek composer is linked there automatically
   const [composerProductId, setComposerProductId] = useState<string | null>(null);
   // Deep link from the marketplace "Post" button: open the form once, then drop the param
@@ -182,7 +191,7 @@ export function FactoryDashboard({
     const params = new URLSearchParams(window.location.search);
     const open = params.get("new");
     if (open !== "seek" && open !== "product") return;
-    if (open === "seek") setIsAddSeekOpen(true);
+    if (open === "seek") openAddSeek();
     else if (initialUsage && initialProducts.length >= initialUsage.productLimit) setIsLimitModalOpen(true);
     else setIsAddProductOpen(true);
     params.delete("new");
@@ -687,7 +696,7 @@ export function FactoryDashboard({
           <SalesproTopbar
             activeTab={activeTab}
             onOpenAddProduct={openAddProduct}
-            onOpenAddSeek={() => setIsAddSeekOpen(true)}
+            onOpenAddSeek={openAddSeek}
             profile={profile}
             onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
           />
@@ -709,6 +718,12 @@ export function FactoryDashboard({
             </div>
           )}
 
+          {showSeekBlock && seekBlock && (
+            <div className="mt-4">
+              <SeekApprovalNotice block={seekBlock} onClose={() => setShowSeekBlock(false)} />
+            </div>
+          )}
+
           {verification && verification.status !== "APPROVED" && (
             <div
               className={`mt-4 flex flex-col gap-2 rounded-xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
@@ -723,6 +738,7 @@ export function FactoryDashboard({
                   : verification.submitted
                     ? t("seller.dashboard.verificationIsInReviewYour")
                     : t("seller.dashboard.yourFactoryIsNotVerified")}
+                <span className="mt-0.5 block font-normal">{t("seller.approval.pendingTitle")}.</span>
               </span>
               {(verification.status === "REJECTED" || !verification.submitted) && (
                 <Link
@@ -768,7 +784,7 @@ export function FactoryDashboard({
             <div className="pt-5">
               <SeeksTab
                 seeks={seeks}
-                onOpenAddSeek={() => setIsAddSeekOpen(true)}
+                onOpenAddSeek={openAddSeek}
                 onEditSeek={setEditingSeek}
                 onSetListed={handleSetSeekListed}
                 onDeleteSeek={handleDeleteSeek}
