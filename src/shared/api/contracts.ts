@@ -237,8 +237,12 @@ export interface MediaRepository {
   upload(file: File, kind: UploadKind): Promise<UploadedMedia>;
 }
 
+/** A factory membership plan's annual price, set by admins (Admin > Pricing Config). */
+export type ManufacturerPlanPrice = { code: "basic" | "premium" | "vip" | "strategic"; name: string; priceUsd: number };
+
 export interface PlatformRepository {
   listBuyerPlans(): Promise<BuyerPlan[]>;
+  listManufacturerPlans(): Promise<ManufacturerPlanPrice[]>;
   getExchangeRates(): Promise<ExchangeRates>;
 }
 

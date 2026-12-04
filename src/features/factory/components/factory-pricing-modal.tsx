@@ -42,8 +42,11 @@ const PLAN_NAME: Record<FactoryPlanTier, string> = {
   vip_partner: "vip global partner",
   strategic_vip: "strategic global vip",
 };
-/** Annual price in US dollars (the backend prices the payment itself; this is for display). */
-const PLAN_USD: Record<FactoryMembershipPlan, number> = {
+/**
+ * Built-in annual prices in US dollars, shown until the admin-set prices load (Admin > Pricing
+ * Config). The backend prices the payment itself; this is for display.
+ */
+const DEFAULT_PLAN_USD: Record<FactoryMembershipPlan, number> = {
   basic: 0,
   premium: 1000,
   vip: 10000,
@@ -65,20 +68,43 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
   const tr = useTranslations();
   const tp = useTranslations("payment");
   const { formatConverted } = useRegionalSettings();
-  /** "≈ ¥7,100" in the viewer's currency, at today's market rate; nothing for USD viewers or before rates load. */
-  const localPrice = (usd: number) => (usd > 0 ? formatConverted(usd, "USD") : undefined);
+  const [planUsd, setPlanUsd] = useState<Record<FactoryMembershipPlan, number>>(DEFAULT_PLAN_USD);
+  const dollars = (usd: number) => `USD ${usd.toLocaleString("en-US")}`;
+  /** Headline price: yuan at today's market rate ("¥71,234"); dollars until rates load. */
+  const headlinePrice = (code: FactoryMembershipPlan) =>
+    formatConverted(planUsd[code], "USD", "CNY") ?? dollars(planUsd[code]);
+  /** Under the headline: the dollar price, when the headline is in yuan. */
+  const dollarLine = (code: FactoryMembershipPlan) =>
+    formatConverted(planUsd[code], "USD", "CNY") ? dollars(planUsd[code]) : undefined;
   /** The payment step amount: dollars, plus yuan for the Alipay QR. */
   const paymentAmount = (code: FactoryMembershipPlan) => {
-    const usd = PLAN_USD[code];
-    const dollars = `USD ${usd.toLocaleString("en-US")}`;
+    const usd = planUsd[code];
     const yuan = formatConverted(usd, "USD", "CNY");
-    return yuan ? `${dollars} ≈ ${yuan} (CNY)` : dollars;
+    return yuan ? `${dollars(usd)} ≈ ${yuan} (CNY)` : dollars(usd);
   };
   const [activeView, setActiveView] = useState<"cards" | "matrix">("cards");
   const [remarksOpen, setRemarksOpen] = useState(false);
   const [paying, setPaying] = useState<{ code: FactoryMembershipPlan; title: string } | null>(null);
   const [payments, setPayments] = useState<PlanPayment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Prices the admin set (Admin > Pricing Config); the built-in ones stay if this fails
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    getApi()
+      .platform.listManufacturerPlans()
+      .then((list) => {
+        if (cancelled) return;
+        setPlanUsd((prev) => {
+          const next = { ...prev };
+          for (const p of list) if (p.code in next && Number.isFinite(p.priceUsd)) next[p.code] = p.priceUsd;
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,6 +120,8 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
 
   if (!isOpen) return null;
 
+  /** Basic listing renewal after the free first year (USD 300), shown in yuan. */
+  const renewalYuan = formatConverted(300, "USD", "CNY");
   const latestPayment = payments[0];
   const pendingPayment = latestPayment?.status === "PENDING" ? latestPayment : undefined;
   const rejectedPayment = latestPayment?.status === "REJECTED" ? latestPayment : undefined;
@@ -105,10 +133,10 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
       title: "BASIC LISTING",
       titleCn: "免费版",
       badge: "Free Starter",
-      price: "$0",
+      price: formatConverted(1, "USD", "CNY") ? "¥0" : "$0",
       period: "Year 1 (First 500)",
-      priceDetail: "Then $300/yr ($300/yr from 501st)",
-      priceDetailCn: "前 500 家首年免费，次年起 $300/年",
+      priceDetail: renewalYuan ? `Then ${renewalYuan}/yr (≈ USD 300/yr, from the 501st factory)` : "Then $300/yr ($300/yr from 501st)",
+      priceDetailCn: `前 500 家首年免费，次年起 ${renewalYuan ?? "$300"}/年`,
       popular: false,
       strategic: false,
       accentColor: "border-slate-200 bg-white",
@@ -425,13 +453,13 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
                       <div className="pt-2">
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black text-slate-900 tracking-tight">
-                            {t.price}
+                            {planUsd[PLAN_CODE[t.id]] > 0 ? headlinePrice(PLAN_CODE[t.id]) : t.price}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500">{t.period}</span>
                         </div>
-                        {localPrice(PLAN_USD[PLAN_CODE[t.id]]) && (
-                          <p className="text-xs font-bold text-brand-orange mt-0.5" title="Today's market rate">
-                            ≈ {localPrice(PLAN_USD[PLAN_CODE[t.id]])} / Year
+                        {planUsd[PLAN_CODE[t.id]] > 0 && dollarLine(PLAN_CODE[t.id]) && (
+                          <p className="text-xs font-bold text-brand-orange mt-0.5" title="Annual price in US dollars; yuan at today's market rate">
+                            ≈ {dollarLine(PLAN_CODE[t.id])} / Year
                           </p>
                         )}
                         <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{t.priceDetail}</p>
@@ -513,15 +541,15 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[140px] bg-blue-900/60">
                         PREMIUM
-                        <span className="block text-[10px] text-blue-200 font-normal">USD 1,000 / Yr</span>
+                        <span className="block text-[10px] text-blue-200 font-normal">{headlinePrice("premium")} / Yr</span>
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[150px] bg-amber-900/60">
                         VIP GLOBAL PARTNER
-                        <span className="block text-[10px] text-amber-200 font-normal">USD 10,000 / Yr</span>
+                        <span className="block text-[10px] text-amber-200 font-normal">{headlinePrice("vip")} / Yr</span>
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[160px] bg-purple-950">
                         STRATEGIC VIP
-                        <span className="block text-[10px] text-purple-200 font-normal">USD 20,000 / Yr</span>
+                        <span className="block text-[10px] text-purple-200 font-normal">{headlinePrice("strategic")} / Yr</span>
                       </th>
                     </tr>
                   </thead>
@@ -641,7 +669,7 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: 
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>SeekFactory Global Chairman Sourcing Network • ISO & SGS Audited Plants</span>
-            {localPrice(1000) && <RatesCredit className="ml-2" />}
+            {formatConverted(1, "USD", "CNY") && <RatesCredit className="ml-2" />}
           </div>
           <button
             type="button"
