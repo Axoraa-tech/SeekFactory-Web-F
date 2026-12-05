@@ -1,122 +1,180 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
-import { cn } from "@/shared/lib/cn";
+import { CheckCircle2, X } from "lucide-react";
+import { FIRST_MEDIA_READY_EVENT, firstMediaReady } from "@/shared/lib/video-source";
+import { INTRO_MAX_MS, introRemainingMs } from "./intro-timing";
 
-type LoadingScreenProps = {
-  minDurationMs?: number;
-};
+/**
+ * Welcome screen for SeekFactory Web App. Shows the marketplace title while the first seek
+ * loads behind it: at least 1.5 s, gone as soon as the first seek can play, at most 5 s.
+ */
 
-// 4-step sequence completing the full loop: Image 1 -> Image 2 -> Image 3 -> Image 1
-const STEPS = [
-  { id: "step-1", src: "/loading/illustration-1.png", label: "Buyer Sourcing & CNC Factory" },
-  { id: "step-2", src: "/loading/illustration-2.png", label: "Warehouse Hub & Freight Logistics" },
-  { id: "step-3", src: "/loading/illustration-3.png", label: "Container Port & Global Transit" },
-  { id: "step-4", src: "/loading/illustration-1.png", label: "Loop Complete - Verified Manufacturing" },
-];
+const FADE_MS = 400;
 
-export function LoadingScreen({ minDurationMs = 5800 }: LoadingScreenProps) {
-  const [phase, setPhase] = useState<"loading" | "fadeout" | "completed">("loading");
-  const [currentStep, setCurrentStep] = useState(0);
+const SKIP_PREFIXES = ["/admin", "/login", "/join", "/legal"];
 
-  // Transition smoothly through steps [0 -> 1 -> 2 -> 3]
+/** The intro plays at most once per browser in this window, not on every page load. */
+const LAST_SHOWN_KEY = "sf-intro-last-shown";
+const REPEAT_AFTER_MS = 5 * 60 * 60 * 1000;
+
+function shownRecently(): boolean {
+  try {
+    const last = Number(localStorage.getItem(LAST_SHOWN_KEY));
+    return Number.isFinite(last) && last > 0 && Date.now() - last < REPEAT_AFTER_MS;
+  } catch {
+    return false;
+  }
+}
+
+function markShown() {
+  try {
+    localStorage.setItem(LAST_SHOWN_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: the intro may show again next load
+  }
+}
+
+function shouldSkipIntro(pathname: string): boolean {
+  if (SKIP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  try {
+    if (window.self !== window.top) return true;
+  } catch {
+    return true;
+  }
+  return shownRecently();
+}
+
+export function LoadingScreen() {
+  const [mounted, setMounted] = useState(false);
+  const [done, setDone] = useState(false);
+  const [isFading, setIsFading] = useState(false);
+  const [progress, setProgress] = useState(100);
+  const [secondsRemaining, setSecondsRemaining] = useState(Math.ceil(INTRO_MAX_MS / 1000));
+
+  const startRef = useRef<number>(Date.now());
+
   useEffect(() => {
-    if (phase !== "loading") return;
+    setMounted(true);
 
-    const stepInterval = minDurationMs / STEPS.length; // ~1450ms per step
+    if (shouldSkipIntro(window.location.pathname)) {
+      setDone(true);
+      return;
+    }
 
-    const timer = setInterval(() => {
-      setCurrentStep((prev) => {
-        const next = prev + 1;
-        if (next >= STEPS.length - 1) {
-          clearInterval(timer);
-          return STEPS.length - 1; // Stay on the looped final step (Image 1)
-        }
-        return next;
-      });
-    }, stepInterval);
+    markShown();
+    startRef.current = Date.now();
 
-    return () => clearInterval(timer);
-  }, [phase, minDurationMs]);
+    let fadeTimer = 0;
+    let doneTimer = 0;
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - startRef.current;
+      const remaining = Math.max(0, INTRO_MAX_MS - elapsed);
+      setProgress((remaining / INTRO_MAX_MS) * 100);
+      setSecondsRemaining(Math.ceil(remaining / 1000));
+    }, 40);
 
-  // Screen completion timer: after minDurationMs, fade out smoothly into the page
-  useEffect(() => {
-    const fadeTimer = setTimeout(() => {
-      setPhase("fadeout");
-    }, minDurationMs);
-
-    const completeTimer = setTimeout(() => {
-      setPhase("completed");
-    }, minDurationMs + 800);
+    const schedule = () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
+      const wait = introRemainingMs(Date.now() - startRef.current, firstMediaReady());
+      fadeTimer = window.setTimeout(() => setIsFading(true), wait);
+      doneTimer = window.setTimeout(() => {
+        setDone(true);
+        window.clearInterval(interval);
+      }, wait + FADE_MS);
+    };
+    schedule();
+    window.addEventListener(FIRST_MEDIA_READY_EVENT, schedule);
 
     return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(completeTimer);
+      window.clearInterval(interval);
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
+      window.removeEventListener(FIRST_MEDIA_READY_EVENT, schedule);
     };
-  }, [minDurationMs]);
+  }, []);
 
-  if (phase === "completed") {
-    return null;
-  }
+  const handleDismiss = () => {
+    setIsFading(true);
+    window.setTimeout(() => setDone(true), 250);
+  };
 
-  const isFadeOut = phase === "fadeout";
+  if (!mounted || done) return null;
 
   return (
     <div
-      className={cn(
-        "fixed inset-0 z-[9999] overflow-hidden bg-white select-none transition-opacity duration-800 ease-out",
-        isFadeOut ? "opacity-0 pointer-events-none" : "opacity-100 pointer-events-auto"
-      )}
-      aria-label="SeekFactory Initializing"
+      id="sf-intro"
+      aria-label="SeekFactory Welcome Intro"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-between p-6 sm:p-10 select-none transition-opacity duration-400 ease-out ${
+        isFading ? "opacity-0 pointer-events-none" : "opacity-100"
+      }`}
+      style={{
+        background:
+          "linear-gradient(135deg, #DCEAFD 0%, #E8F1FD 30%, #F8FAFF 52%, #FFF1E6 74%, #FFE2CC 100%)",
+      }}
     >
-      {/* Seamless Layered Illustration Cross-Dissolve (No White Flash or Flicker) */}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex items-center justify-center">
-        {STEPS.map((step, idx) => {
-          const isActive = idx <= currentStep;
-          const isCurrent = idx === currentStep;
-
-          return (
-            <div
-              key={step.id}
-              style={{ zIndex: (idx + 1) * 10 }}
-              className={cn(
-                "absolute inset-0 flex items-center justify-center transition-opacity duration-1100 ease-in-out will-change-[opacity,transform]",
-                isActive ? "opacity-100" : "opacity-0"
-              )}
-            >
-              <div
-                className={cn(
-                  "w-full h-full flex items-center justify-center transition-transform duration-[2200ms] ease-out will-change-transform",
-                  isCurrent ? "scale-100" : "scale-[1.02]"
-                )}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={step.src}
-                  alt={step.label}
-                  decoding="async"
-                  style={{ imageRendering: "-webkit-optimize-contrast" }}
-                  className="w-full h-full object-contain md:object-cover object-center filter contrast-[1.05]"
-                />
-              </div>
-            </div>
-          );
-        })}
+      {/* ── Top Ambient Progress Bar ── */}
+      <div className="absolute top-0 left-0 right-0 h-1 bg-brand-blue/10 overflow-hidden">
+        <div
+          className="h-full bg-gradient-to-r from-[#F26B21] to-[#60A5FA] transition-all duration-75 ease-linear"
+          style={{ width: `${progress}%` }}
+        />
       </div>
 
-      {/* Center Branding — Pure Logo Presence with Soft Floating Ambience */}
-      <div className="relative z-50 flex h-full w-full flex-col items-center justify-center px-4 pointer-events-none">
-        <div className="relative flex items-center justify-center transition-transform duration-700 hover:scale-105">
+      {/* ── Top Header Bar (Clean SeekFactory Logo & Skip) ── */}
+      <div className="w-full max-w-5xl flex items-center justify-between pt-2">
+        <div className="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-sm ring-1 ring-slate-200/70">
           <Image
             src="/brand/seekfactory-logo.png"
-            alt="SeekFactory"
-            width={851}
-            height={293}
+            alt="SeekFactory — Green Factories Worldwide"
+            width={160}
+            height={50}
             priority
-            className="h-14 sm:h-20 md:h-24 w-auto object-contain drop-shadow-[0_4px_24px_rgba(0,0,0,0.08)]"
+            className="h-7 sm:h-8 w-auto object-contain"
           />
         </div>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="sf-btn-soft px-3 py-1.5 rounded-full text-xs font-semibold bg-white/70 hover:bg-white text-slate-700 backdrop-blur-md border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
+        >
+          <span>Skip ({secondsRemaining}s)</span>
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* ── Center Content: Verified Title & Subtitle ── */}
+      <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl px-4 py-8">
+        {/* Verified Badge */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/70 backdrop-blur-md border border-brand-blue/15 text-brand-blue text-xs sm:text-sm font-semibold tracking-wide mb-6 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          <span>Verified Cross-Border B2B Marketplace</span>
+        </div>
+
+        {/* Main Title */}
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-slate-900 tracking-tight leading-[1.14]">
+          Connect with Verified Chinese Machinery Manufacturers
+        </h1>
+
+        {/* Subtitle */}
+        <p className="mt-6 text-base sm:text-lg md:text-xl text-slate-600 font-medium leading-relaxed max-w-2xl">
+          India&apos;s premium cross-border B2B marketplace for manufacturing machineries. Find quality
+          machineries, connect with trusted manufacturers, and grow your business.
+        </p>
+
+        {/* Loading Indicator */}
+        <div className="mt-8 flex items-center gap-2 text-brand-orange text-xs font-semibold tracking-wider uppercase">
+          <span className="inline-block w-2 h-2 rounded-full bg-brand-orange animate-ping" />
+          <span>Opening Marketplace in {secondsRemaining}s</span>
+        </div>
+      </div>
+
+      {/* ── Footer ── */}
+      <div className="w-full max-w-5xl flex items-center justify-center pb-2 text-slate-500 text-xs font-medium">
+        <span>SeekFactory · Green Factories Worldwide · India–China Trade</span>
       </div>
     </div>
   );

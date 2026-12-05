@@ -1,19 +1,48 @@
-export type SellerTab = "overview" | "products" | "seeks" | "rfqs" | "messages" | "profile";
+import type { StockStatus } from "@/entities/product";
+export const SELLER_TABS = ["overview", "products", "seeks", "rfqs", "orders", "messages", "profile"] as const;
 
+export type SellerTab = (typeof SELLER_TABS)[number];
+
+/** `?tab=` value → a known seller hub tab (anything else opens the overview). */
+export function parseSellerTab(value: string | null | undefined): SellerTab {
+  if (value === "account") return "profile";
+  return SELLER_TABS.includes(value as SellerTab) ? (value as SellerTab) : "overview";
+}
+
+/**
+ * Seller KPIs. `null` means "not enough data yet" (e.g. no views in the previous period,
+ * no RFQs received) and must be shown as such, never replaced with a made-up number.
+ */
 export type SellerStats = {
+  /** Window (days) covered by the view counts; change % compares with the window before. */
+  periodDays?: number;
   totalProductViews: number;
-  productViewsChange: number; // e.g. +18.4%
+  productViewsChange: number | null; // e.g. +18.4 (%)
   factoryProfileVisits: number;
-  profileVisitsChange: number; // e.g. +12.1%
+  profileVisitsChange: number | null;
   videoSeekPlays: number;
-  videoPlaysChange: number; // e.g. +34.2%
+  videoPlaysChange: number | null;
   activeRfqsCount: number;
+  /** Active RFQs this factory has not quoted yet. */
   pendingRfqsCount: number;
-  responseRatePercent: number;
-  avgResponseTimeHours: number;
+  responseRatePercent: number | null;
+  avgResponseTimeHours: number | null;
+  /** Window (days) of RFQs considered for response rate/speed. */
+  responseWindowDays?: number;
   followerCount: number;
   totalProductsCount: number;
   totalSeeksCount: number;
+  /** Weekly activity, oldest first; empty when the backend has none (e.g. mock mode). */
+  weeklyTrend?: SellerTrendPoint[];
+};
+
+export type SellerTrendPoint = {
+  /** ISO date of the week's Monday (UTC). */
+  weekStart: string;
+  seekViews: number;
+  productViews: number;
+  /** RFQs routed to this factory that week. */
+  rfqs: number;
 };
 
 export type SellerProduct = {
@@ -24,9 +53,18 @@ export type SellerProduct = {
   category: string;
   categoryId: string;
   priceInr: number;
+  priceMaxInr?: number;
   unit: string;
   moq: string;
-  status: "Active" | "Under Review" | "Draft";
+  /** Active = visible to buyers; Paused = hidden by the seller (still editable). */
+  status: "Active" | "Paused";
+  stockStatus: StockStatus;
+  /** Gallery in display order (first = imageUrl). */
+  imageUrls: string[];
+  /** One optional product video, independent of linked Seeks. Empty string clears on update. */
+  videoUrl?: string;
+  datasheetUrl?: string;
+  datasheetName?: string;
   viewsCount: number;
   inquiriesCount: number;
   specs: Record<string, string>;
@@ -47,11 +85,16 @@ export type SellerSeek = {
   taggedProductName?: string;
   category: string;
   createdAt: string;
-  status: "Published" | "Processing" | "Draft";
+  /** Paused = hidden from the buyer feed by the seller. */
+  status: "Published" | "Processing" | "Paused";
+  description: string;
+  hashtags: string[];
+  productIds: string[];
 };
 
 export type SellerRfq = {
   id: string;
+  referenceNumber: string;
   buyerName: string;
   buyerCompany: string;
   buyerCountry: string;
@@ -61,11 +104,14 @@ export type SellerRfq = {
   quantityRequested: string;
   targetBudgetInr?: number;
   deliveryPort: string;
-  status: "New" | "Responded" | "Quoted" | "Under Review";
+  /** From this factory's point of view: New = not quoted yet, Quoted = our quote sent, Closed = RFQ no longer open. */
+  status: "New" | "Quoted" | "Closed";
   createdAt: string;
   requirements: string;
   quotedPriceInr?: number;
   leadTimeDays?: number;
+  quoteIncoterm?: string;
+  quoteNotes?: string;
 };
 
 export type SellerChatMessage = {
@@ -79,6 +125,14 @@ export type SellerChatMessage = {
     detail: string;
     price?: number;
   };
+  /** Uploaded image/PDF. */
+  attachment?: import("@/shared/api/contracts").MessageAttachment;
+  /** The order this message is about, if the sender picked one. */
+  order?: import("@/entities/message").MessageOrderContext;
+  /** ISO time of the sender's last edit. */
+  editedAt?: string;
+  /** Deleted for everyone by the sender. */
+  deleted?: boolean;
 };
 
 export type SellerConversation = {
@@ -114,5 +168,7 @@ export type SellerFactoryProfile = {
   productionLines: number;
   verified: boolean;
   websiteUrl?: string;
+  /** One factory tour / chairman video. */
+  profileVideoUrl?: string;
   tier: string;
 };

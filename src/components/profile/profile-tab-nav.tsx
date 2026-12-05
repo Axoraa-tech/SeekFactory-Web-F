@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Building2, FileText, Bookmark, Crown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/cn";
 import type { ProfileTab } from "./profile-types";
 
@@ -19,11 +20,11 @@ const tabs: {
   count?: "rfq" | "saved" | "following";
   crown?: boolean;
 }[] = [
-  { id: "details", label: "Company & Contact", icon: Building2 },
-  { id: "rfqs", label: "My RFQs & Orders", icon: FileText, count: "rfq" },
-  { id: "saved", label: "Saved Products", icon: Bookmark, count: "saved" },
-  { id: "following", label: "Following Factories", icon: User, count: "following" },
-  { id: "premium", label: "Membership & Plans", icon: Crown, crown: true },
+  { id: "details", label: "profile.tabs.company", icon: Building2 },
+  { id: "rfqs", label: "profile.tabs.rfqs", icon: FileText, count: "rfq" },
+  { id: "saved", label: "profile.tabs.saved", icon: Bookmark, count: "saved" },
+  { id: "following", label: "profile.tabs.following", icon: User, count: "following" },
+  { id: "premium", label: "profile.tabs.membership", icon: Crown, crown: true },
 ];
 
 export function ProfileTabNav({
@@ -33,6 +34,7 @@ export function ProfileTabNav({
   savedCount,
   followingCount,
 }: Props) {
+  const t = useTranslations();
   const counts = { rfq: rfqCount, saved: savedCount, following: followingCount };
 
   return (
@@ -49,14 +51,14 @@ export function ProfileTabNav({
               type="button"
               onClick={() => onTabChange(tab.id)}
               className={cn(
-                "relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200",
+                "sf-btn-toggle relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200",
                 active
                   ? "bg-brand-blue text-white shadow-[0_8px_20px_rgba(26,115,232,0.35)]"
                   : "glass-liquid-item text-ink-muted hover:text-ink"
               )}
             >
               <Icon className={cn("h-4 w-4", tab.crown && !active && "text-amber-500")} />
-              <span>{tab.label}</span>
+              <span>{t(tab.label)}</span>
               {typeof count === "number" ? (
                 <span
                   className={cn(

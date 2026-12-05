@@ -1,25 +1,34 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  Search,
-  X,
-  Check,
-  SlidersHorizontal,
-} from "lucide-react";
-import { DynamicCategoryNav } from "@/features/explore/dynamic-category-nav";
+import { X, SlidersHorizontal } from "lucide-react";
 import { ReelsFeed } from "@/components/reels/reels-feed";
-import { ReelCard } from "@/components/reels/reel-card";
+import { SingleSeekShowcase } from "@/components/reels/single-seek-showcase";
+import { FeedListShowcase } from "@/components/reels/feed-list-showcase";
+import { CompactListShowcase } from "@/components/reels/compact-list-showcase";
+import { GridTilesShowcase } from "@/components/reels/grid-tiles-showcase";
+import { SpotlightRailShowcase } from "@/components/reels/spotlight-rail-showcase";
+import { DEFAULT_SHOWCASE, type FeedShowcase } from "@/features/feed/load-showcase";
+import { useShowcaseProducts } from "@/features/feed/use-showcase-products";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { cn } from "@/shared/lib/cn";
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
 import type { Category } from "@/entities/category";
 import type { FeedItem } from "@/shared/api/contracts";
 import type { FeedTab } from "@/entities/reel";
+import { LandscapeReelSkeleton } from "@/components/skeletons";
+import { feedSourceKey } from "@/features/feed/load-feed";
+import { usePagedFeed } from "@/features/feed/use-paged-feed";
+import { CatalogSnapshotProvider } from "@/features/feed/catalog-snapshot-provider";
+import { useViewportLock } from "@/components/reels/use-viewport-lock";
+import { StartPostMenu } from "@/features/factory/post-composer/start-post-menu";
 
 type Props = {
+  /** Server-verified viewer identity; resets viewer-specific catalog state after auth changes. */
+  viewerId?: string;
+  /** Server-loaded seeks for the initial tab / subcategory / search (see feedSourceKey). */
   initialItems: FeedItem[];
   roots: Category[];
   allCategories: Category[];
@@ -29,9 +38,21 @@ type Props = {
   initialCategorySlug?: string;
   initialSubcategorySlug?: string;
   initialQuery?: string;
+  showcase?: FeedShowcase;
+  /** Manufacturers' "Start a post" card, shown above the Seeks bar. */
+  composer?: React.ReactNode;
 };
 
-export function HomeSeeksInteractiveFeed({
+export function HomeSeeksInteractiveFeed(props: Props) {
+  const mode = props.showcase?.mode ?? DEFAULT_SHOWCASE.mode;
+  return (
+    <CatalogSnapshotProvider key={props.viewerId ?? "guest"} enabled={mode === "SINGLE" || mode === "SIDEBAR"}>
+      <HomeSeeksInteractiveFeedContent {...props} />
+    </CatalogSnapshotProvider>
+  );
+}
+
+function HomeSeeksInteractiveFeedContent({
   initialItems,
   roots,
   allCategories,
@@ -41,9 +62,14 @@ export function HomeSeeksInteractiveFeed({
   initialCategorySlug = "",
   initialSubcategorySlug = "",
   initialQuery = "",
+  showcase = DEFAULT_SHOWCASE,
+  composer,
 }: Props) {
   const searchParams = useSearchParams();
   const { t, translateCategory } = useRegionalSettings();
+
+  // Single-seek layouts fit one seek to the window: slimmer Seeks bar, header inside the showcase
+  const compactComposer = showcase.mode === "SINGLE" || showcase.mode === "SIDEBAR";
 
   // Active view states
   const [tab, setTab] = useState<FeedTab>(
@@ -112,52 +138,13 @@ export function HomeSeeksInteractiveFeed({
     return roots.find((r) => r.slug === expandedCategorySlug) ?? null;
   }, [expandedCategorySlug, roots]);
 
-  // Find subcategories belonging to the expanded root (matching Explore page logic)
+  // Subcategories of the expanded root, from the category tree built on the server
   const subcategories = useMemo(() => {
     if (!expandedRoot) return [];
-    if (childrenByRoot) {
-      if (childrenByRoot[expandedRoot.id]?.length) {
-        return childrenByRoot[expandedRoot.id];
-      }
-      if (childrenByRoot[expandedRoot.slug]?.length) {
-        return childrenByRoot[expandedRoot.slug];
-      }
-    }
-    // Taxonomy alias fallback to guarantee all subcategories appear even without server map
-    const PARENT_ALIASES: Record<string, string[]> = {
-      "cat-agricultural-machinery": ["cat-agriculture"],
-      "cat-agriculture": ["cat-agricultural-machinery"],
-      "cat-food-processing-machinery": ["cat-food-and-beverage-processing"],
-      "cat-food-and-beverage-processing": ["cat-food-processing-machinery"],
-      "cat-fashion-machinery": ["cat-textile-and-leather-manufacturing"],
-      "cat-textile-and-leather-manufacturing": ["cat-fashion-machinery"],
-      "cat-engineering-capital-machinery": ["cat-construction", "cat-machine-tools"],
-      "cat-construction": ["cat-engineering-capital-machinery"],
-      "cat-machine-tools": ["cat-engineering-capital-machinery"],
-      "cat-renewable-energy-machinery": ["cat-energy"],
-      "cat-energy": ["cat-renewable-energy-machinery"],
-      "cat-transaportation-machinery": ["cat-transportation-and-trailers"],
-      "cat-transportation-and-trailers": ["cat-transaportation-machinery"],
-      "cat-healthcare-machinery": ["cat-test-lab-medical-equipment"],
-      "cat-test-lab-medical-equipment": ["cat-healthcare-machinery", "cat-pharmaceutical-machinery"],
-      "cat-packaging-machinery": ["cat-processing"],
-      "cat-processing": ["cat-packaging-machinery"],
-      "cat-electronics-manufacturing-machinery": ["cat-semiconductors", "cat-industrial-automation"],
-      "cat-robots": ["cat-industrial-automation"],
-    };
-    const matchingParents = new Set([
-      expandedRoot.id,
-      ...(PARENT_ALIASES[expandedRoot.id] || []),
-    ]);
-    const seen = new Set<string>();
-    const results: Category[] = [];
-    for (const item of allCategories) {
-      if (item.parentId && matchingParents.has(item.parentId) && !seen.has(item.id)) {
-        seen.add(item.id);
-        results.push(item);
-      }
-    }
-    return results;
+    return (
+      childrenByRoot?.[expandedRoot.id] ??
+      allCategories.filter((item) => item.parentId === expandedRoot.id)
+    );
   }, [expandedRoot, childrenByRoot, allCategories]);
 
   // Find the currently selected subcategory object (if any)
@@ -169,30 +156,6 @@ export function HomeSeeksInteractiveFeed({
       null
     );
   }, [selectedSubcategorySlug, subcategories, allCategories]);
-
-  // Handle Root Category Click (Expand / Collapse)
-  const handleCategorySelect = (slug: string) => {
-    if (expandedCategorySlug === slug && !selectedSubcategorySlug) {
-      // Toggle collapse if clicking the same category
-      setExpandedCategorySlug("");
-      setSelectedSubcategorySlug("");
-      updateUrl("", "", tab, viewMode, searchQuery);
-    } else {
-      // Expand category: subcategories appear, but existing Seeks remain visible!
-      setExpandedCategorySlug(slug);
-      setSelectedSubcategorySlug(""); // Keep Seeks visible until subcategory is chosen!
-      updateUrl(slug, "", tab, viewMode, searchQuery);
-    }
-  };
-
-  // Handle "For You" click
-  const handleForYouClick = () => {
-    setExpandedCategorySlug("");
-    setSelectedSubcategorySlug("");
-    setSearchQuery("");
-    setTab("for-you");
-    updateUrl("", "", "for-you", viewMode, "");
-  };
 
   // Handle Subcategory Click (Filters the Seeks)
   const handleSubcategoryClick = (subSlug: string) => {
@@ -214,89 +177,194 @@ export function HomeSeeksInteractiveFeed({
     updateUrl(expandedCategorySlug, "", tab, viewMode, "");
   };
 
-  // Filter the Seeks according to:
-  // 1. tab (for-you vs following)
-  // 2. selectedSubcategory (ONLY if selected! If only category expanded, all Seeks stay visible!)
-  // 3. searchQuery (keyword filter for Seeks)
-  const filteredItems = useMemo(() => {
-    let result = initialItems;
+  // Seeks come from the backend for the current source:
+  // - a subcategory or search query → search API (category includes its subcategories)
+  // - otherwise the tab feed (Following = factories the signed-in buyer follows)
+  // Expanding a root category alone keeps the current seeks visible until a subcategory is chosen.
+  const {
+    items: filteredItems,
+    loading,
+    loadingMore,
+    error: loadError,
+    hasMore,
+    loadMore,
+    retry: retryFeed,
+  } = usePagedFeed(
+    initialItems,
+    feedSourceKey(initialTab, initialSubcategoryId(initialSubcategorySlug, allCategories), initialQuery),
+    tab,
+    selectedSub?.id ?? "",
+    searchQuery,
+  );
 
-    // 1. Tab filter
-    if (tab === "following") {
-      result = result.filter((item) =>
-        ["mfr-apex", "mfr-bharat", "mfr-metalcraft"].includes(item.manufacturer.id)
-      );
-    }
+  // Single-seek layouts mix factories' products in between the seeks, from the same source
+  const productGroups = useShowcaseProducts({
+    enabled: compactComposer,
+    tab,
+    categoryId: selectedSub?.id ?? "",
+    query: searchQuery,
+  });
 
-    // 2. Subcategory filter: ONLY filters when a subcategory is explicitly chosen!
-    // As per requirement: "The Seeks should stay there until the user selects/clicks a subcategory."
-    if (selectedSub) {
-      const subId = selectedSub.id;
-      const subSlug = selectedSub.slug;
-      const subNameLower = selectedSub.name.toLowerCase();
+  // Seeks bar, filter and error notices. The single-seek layouts render them inside their centre
+  // column (so the bar ends where the seek card ends and the photos panel reaches the top);
+  // every other layout, and the loading state, shows them above the feed.
+  // The single-column layouts have their own "Load more" after the last card (it also pages their
+  // product cards); the other layouts keep this one in the Seeks bar
+  const loadMoreAtEnd = showcase.mode === "SINGLE" || showcase.mode === "SIDEBAR";
+  const loadMoreBar = !loading && hasMore && (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs">
+      <span className="text-ink-muted" aria-live="polite">
+        {t("feed.home.loadedSeeks", "{count} seeks loaded", { count: filteredItems.length }).replace("{count}", String(filteredItems.length))}
+      </span>
+      <button
+        type="button"
+        onClick={() => void loadMore()}
+        disabled={loadingMore}
+        className="sf-btn-soft rounded-lg border border-line px-3 py-1.5 font-semibold text-brand-blue disabled:opacity-50"
+      >
+        {loadingMore ? t("feed.home.loadingMore", "Loading…") : t("feed.home.loadMoreSeeks", "Load more seeks")}
+      </button>
+    </div>
+  );
 
-      const matched = result.filter((item) => {
-        // A. Direct subcategory tag on the reel
-        if (item.reel.subcategoryIds?.includes(subId)) return true;
+  const seeksHeader = (
+    <>
+        {/* 3. Seeks Header with Controls */}
+        <div
+          className={cn(
+            // A card like the panels beside it (left menu, products), not a see-through strip
+            "md:sticky md:top-[76px] z-30 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-card",
+            // Single-seek layouts on desktop: a slim bar so the seek video gets the height
+            compactComposer ? "lg:py-1.5" : "-mx-1",
+          )}
+        >
+          {/* Left: Heading + For You / Following Tabs */}
+          <div className="flex items-center gap-4 shrink-0">
+            <h1 className={cn("text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-1.5", compactComposer && "lg:text-xl")}>
+              <span>{t("common.seeksVideos")}</span>
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500" title={t("feed.home.liveVideoMarketplace")} />
+            </h1>
 
-        // B. Any product attached to the reel matches subcategory
-        if (item.products?.some((p) => p.categoryId === subId)) return true;
+            <div className="flex gap-2.5 text-sm font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("for-you");
+                  updateUrl(expandedCategorySlug, selectedSubcategorySlug, "for-you", viewMode, searchQuery);
+                }}
+                className={cn(
+                  "sf-btn-toggle rounded-lg px-2.5 py-1 transition cursor-pointer",
+                  tab === "for-you"
+                    ? "bg-brand-blue text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                )}
+              >
+                {t("feed.forYou", "For You")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("following");
+                  updateUrl(expandedCategorySlug, selectedSubcategorySlug, "following", viewMode, searchQuery);
+                }}
+                className={cn(
+                  "sf-btn-toggle rounded-lg px-2.5 py-1 transition cursor-pointer",
+                  tab === "following"
+                    ? "bg-brand-blue text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                )}
+              >
+                {t("feed.following", "Following")}
+              </button>
+            </div>
+          </div>
 
-        // C. Manufacturer belongs to subcategory
-        if (item.manufacturer.categoryIds?.includes(subId)) return true;
+          {/* Manufacturers: LinkedIn-style "Start a post" beside the tabs (desktop; below lg the
+              composer card and the bottom bar's Post button cover it) */}
+          {composer && (
+            <div className="hidden min-w-0 flex-1 lg:flex">
+              <StartPostMenu pill />
+            </div>
+          )}
+        </div>
 
-        // D. Textual match in title, description, or hashtags
-        const titleLower = item.reel.title.toLowerCase();
-        const descLower = item.reel.description.toLowerCase();
-        const tags = item.reel.hashtags.map((t) => t.toLowerCase());
+        {/* 4. Active Filter Indicator Bar (shown when subcategory or search query is applied) */}
+        {(selectedSub || searchQuery) && (
+          <div className="flex items-center justify-between bg-blue-50/70 border border-blue-200/80 rounded-xl px-3.5 py-2 text-xs text-slate-800 shadow-2xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-brand-blue flex items-center gap-1">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{t("feed.filteredBy", "Filtered by")}:</span>
+              </span>
 
-        if (titleLower.includes(subSlug) || descLower.includes(subSlug)) return true;
-        if (tags.some((t) => t.includes(subSlug) || subSlug.includes(t))) return true;
+              {selectedSub && (
+                <span className="inline-flex items-center gap-1 bg-white border border-blue-200 text-slate-900 font-bold px-2 py-0.5 rounded-md shadow-2xs">
+                  <span>{translateCategory(selectedSub.name)}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleSubcategoryClick(selectedSub.slug)}
+                    aria-label={t("feed.home.removeCategoryFilter")}
+                    className="hover:text-rose-600 ml-0.5 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
 
-        // Also check if any key word in subcategory name appears
-        const words = subNameLower.split(/[\s,&-]+/).filter((w) => w.length > 3);
-        if (words.some((w) => titleLower.includes(w) || descLower.includes(w))) {
-          return true;
-        }
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1 bg-white border border-blue-200 text-slate-900 font-bold px-2 py-0.5 rounded-md shadow-2xs">
+                  <span>&quot;{searchQuery}&quot;</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      updateUrl(expandedCategorySlug, selectedSubcategorySlug, tab, viewMode, "");
+                    }}
+                    aria-label={t("feed.home.clearSearchFilter")}
+                    className="hover:text-rose-600 ml-0.5 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
 
-        return false;
-      });
+              <span className="text-slate-500 font-medium">
+                {t("feed.home.seekCount", { count: filteredItems.length })}
+              </span>
+            </div>
 
-      // If specific matches exist, show those.
-      // If none match the exact mock ID, fall back to matching parent category reels so the user always sees content
-      if (matched.length > 0) {
-        result = matched;
-      } else if (expandedRoot) {
-        // Fallback to reels under the expanded root category
-        const parentMatches = result.filter((item) => {
-          if (item.reel.categoryIds?.includes(expandedRoot.id)) return true;
-          if (item.manufacturer.categoryIds?.includes(expandedRoot.id)) return true;
-          return false;
-        });
-        if (parentMatches.length > 0) {
-          result = parentMatches;
-        }
-      }
-    }
+            <button
+              type="button"
+              onClick={handleClearFilter}
+              className="sf-btn-soft text-brand-blue hover:text-brand-blue-dark font-bold underline cursor-pointer shrink-0 ml-2"
+            >
+              {t("feed.clearFilter", "Clear filter")}
+            </button>
+          </div>
+        )}
 
-    // 3. Search query filter specifically for Seeks
-    const q = searchQuery.trim().toLowerCase();
-    if (q) {
-      result = result.filter((item) => {
-        const inTitle = item.reel.title.toLowerCase().includes(q);
-        const inDesc = item.reel.description.toLowerCase().includes(q);
-        const inTags = item.reel.hashtags.some((t) => t.toLowerCase().includes(q));
-        const inMfr = item.manufacturer.name.toLowerCase().includes(q);
-        const inProd = item.products?.some((p) => p.name.toLowerCase().includes(q));
-        return inTitle || inDesc || inTags || inMfr || inProd;
-      });
-    }
-
-    return result;
-  }, [initialItems, tab, selectedSub, expandedRoot, searchQuery]);
+        {!loadMoreAtEnd && loadMoreBar}
+        {loadError && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+            {loadError}
+            <button type="button" onClick={hasMore ? () => void loadMore() : retryFeed} disabled={loadingMore} className="ml-3 underline disabled:opacity-50">
+              {t("showcase.single.tryAgain", "Try again")}
+            </button>
+            {hasMore && (
+              <button type="button" onClick={retryFeed} className="ml-3 underline">
+                {t("feed.home.refreshFeed", "Refresh feed")}
+              </button>
+            )}
+          </div>
+        )}
+    </>
+  );
+  const headerInShowcase = compactComposer && !loading;
 
   return (
-    <section className="space-y-3.5">
+    // flex + gap rather than space-y: the composer wrapper below can then drop out of the layout
+    // entirely on desktop, so the first visible block starts level with the side columns
+    <section className="flex flex-col gap-3.5">
       {/* Subcategories Panel (Matches Explore page style and shows all subcategories) */}
       {expandedRoot && subcategories.length > 0 && (
         <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-xs space-y-3 animate-in fade-in-50 slide-in-from-top-2 duration-200">
@@ -304,7 +372,7 @@ export function HomeSeeksInteractiveFeed({
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-bold text-ink flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-brand-blue" />
-              <span>{translateCategory(expandedRoot.name)} Subcategories</span>
+              <span>{translateCategory(expandedRoot.name)} {t("common.subcategories")}</span>
             </h2>
 
             {/* Quick Actions */}
@@ -313,7 +381,7 @@ export function HomeSeeksInteractiveFeed({
                 <button
                   type="button"
                   onClick={handleClearFilter}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 transition cursor-pointer"
+                  className="sf-btn-soft inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 transition cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                   <span>{t("feed.clearFilter", "Clear filter")}</span>
@@ -334,7 +402,7 @@ export function HomeSeeksInteractiveFeed({
             <Link
               href={`/explore?category=${expandedRoot.slug}`}
               className={cn(
-                "rounded-full px-3.5 py-1 text-xs font-bold transition cursor-pointer",
+                "sf-btn-soft rounded-full px-3.5 py-1 text-xs font-bold transition cursor-pointer",
                 !selectedSub
                   ? "bg-brand-blue text-white shadow-xs"
                   : "border border-neutral-200 bg-neutral-50 font-medium text-neutral-700 hover:bg-neutral-100 hover:text-ink"
@@ -354,7 +422,7 @@ export function HomeSeeksInteractiveFeed({
                   key={child.id}
                   href={href}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs transition cursor-pointer",
+                    "sf-btn-soft flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs transition cursor-pointer",
                     isActive
                       ? "bg-brand-blue font-bold text-white shadow-xs"
                       : "border border-neutral-200 bg-neutral-50 font-medium text-neutral-700 hover:bg-neutral-100 hover:text-ink"
@@ -374,105 +442,59 @@ export function HomeSeeksInteractiveFeed({
         </div>
       )}
 
-      {/* 3. Seeks Header with Controls */}
-      <div className="sticky top-[76px] z-30 -mx-1 px-3 py-2.5 bg-canvas/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs rounded-xl flex items-center justify-between gap-3">
-        {/* Left: Heading + For You / Following Tabs */}
-        <div className="flex items-center gap-4 shrink-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-1.5">
-            <span>Seeks</span>
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500" title="Live Video Marketplace" />
-          </h1>
+      {/* On desktop "Start a post" lives in the TopNav, so the composer card gives its height back.
+          Only the card hides: the composer stays mounted and its modals (siblings of the card, not
+          portalled) must still show, opened by the TopNav button through OPEN_COMPOSER_EVENT. */}
+      {composer && <div className="lg:contents lg:[&>[data-post-composer]]:hidden">{composer}</div>}
 
-          <div className="flex gap-2.5 text-sm font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setTab("for-you");
-                updateUrl(expandedCategorySlug, selectedSubcategorySlug, "for-you", viewMode, searchQuery);
-              }}
-              className={cn(
-                "rounded-lg px-2.5 py-1 transition cursor-pointer",
-                tab === "for-you"
-                  ? "bg-brand-blue text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              )}
-            >
-              {t("feed.forYou", "For You")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab("following");
-                updateUrl(expandedCategorySlug, selectedSubcategorySlug, "following", viewMode, searchQuery);
-              }}
-              className={cn(
-                "rounded-lg px-2.5 py-1 transition cursor-pointer",
-                tab === "following"
-                  ? "bg-brand-blue text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              )}
-            >
-              {t("feed.following", "Following")}
-            </button>
-          </div>
+      {!headerInShowcase && seeksHeader}
+
+      {/* Layout is admin-controlled; DUAL is the fallback for anything unrecognised */}
+      {loading ? (
+        <div className="space-y-4">
+          <LandscapeReelSkeleton />
+          <LandscapeReelSkeleton />
         </div>
-      </div>
-
-      {/* 4. Active Filter Indicator Bar (shown when subcategory or search query is applied) */}
-      {(selectedSub || searchQuery) && (
-        <div className="flex items-center justify-between bg-blue-50/70 border border-blue-200/80 rounded-xl px-3.5 py-2 text-xs text-slate-800 shadow-2xs">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-brand-blue flex items-center gap-1">
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{t("feed.filteredBy", "Filtered by")}:</span>
-            </span>
-
-            {selectedSub && (
-              <span className="inline-flex items-center gap-1 bg-white border border-blue-200 text-slate-900 font-bold px-2 py-0.5 rounded-md shadow-2xs">
-                <span>{translateCategory(selectedSub.name)}</span>
-                <button
-                  type="button"
-                  onClick={() => handleSubcategoryClick(selectedSub.slug)}
-                  className="hover:text-rose-600 ml-0.5 cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            )}
-
-            {searchQuery && (
-              <span className="inline-flex items-center gap-1 bg-white border border-blue-200 text-slate-900 font-bold px-2 py-0.5 rounded-md shadow-2xs">
-                <span>&quot;{searchQuery}&quot;</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    updateUrl(expandedCategorySlug, selectedSubcategorySlug, tab, viewMode, "");
-                  }}
-                  className="hover:text-rose-600 ml-0.5 cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            )}
-
-            <span className="text-slate-500 font-medium">
-              ({filteredItems.length} Seeks)
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleClearFilter}
-            className="text-brand-blue hover:text-brand-blue-dark font-bold underline cursor-pointer shrink-0 ml-2"
-          >
-            {t("feed.clearFilter", "Clear filter")}
-          </button>
-        </div>
+      ) : showcase.mode === "SINGLE" ? (
+        <SingleSeekShowcase items={filteredItems} settings={showcase} header={seeksHeader} moreSeeks={hasMore} loadingMoreSeeks={loadingMore} onLoadMoreSeeks={() => void loadMore()} productGroups={productGroups} productsKey={searchQuery} productsCategoryId={selectedSub?.id ?? ""} />
+      ) : showcase.mode === "SIDEBAR" ? (
+        <SingleSeekShowcase items={filteredItems} settings={showcase} variant="sidebar" header={seeksHeader} moreSeeks={hasMore} loadingMoreSeeks={loadingMore} onLoadMoreSeeks={() => void loadMore()} productGroups={productGroups} productsKey={searchQuery} productsCategoryId={selectedSub?.id ?? ""} />
+      ) : LIST_MODES.has(showcase.mode) ? (
+        <ListScroller enabled={filteredItems.length > 0}>
+          {showcase.mode === "FEED" ? (
+            <FeedListShowcase items={filteredItems} settings={showcase} />
+          ) : showcase.mode === "COMPACT" ? (
+            <CompactListShowcase items={filteredItems} settings={showcase} />
+          ) : showcase.mode === "GRID" ? (
+            <GridTilesShowcase items={filteredItems} settings={showcase} />
+          ) : (
+            <SpotlightRailShowcase items={filteredItems} settings={showcase} />
+          )}
+        </ListScroller>
+      ) : (
+        <ReelsFeed items={filteredItems} />
       )}
-
-      {/* Complete Page as Dual Video Feeds */}
-      <ReelsFeed items={filteredItems} />
     </section>
+  );
+}
+
+function initialSubcategoryId(slug: string, all: Category[]) {
+  return slug ? all.find((c) => c.slug === slug)?.id ?? "" : "";
+}
+
+/** Showcase layouts that are one long list: on wide screens they scroll inside the page frame. */
+const LIST_MODES = new Set<string>(["FEED", "COMPACT", "GRID", "SPOTLIGHT"]);
+
+function ListScroller({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const height = useViewportLock(ref, enabled);
+  return (
+    <div
+      ref={ref}
+      style={height ? { height } : undefined}
+      className={cn(height && "overflow-y-auto rounded-2xl pr-1 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent")}
+    >
+      {children}
+    </div>
   );
 }

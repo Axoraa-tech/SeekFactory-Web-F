@@ -1,6 +1,7 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Send, UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Props = {
   inputRef: React.RefObject<HTMLInputElement | null>;
@@ -11,24 +12,25 @@ type Props = {
 };
 
 export function CommentComposer({ inputRef, value, onChange, onSubmit, isSubmitting }: Props) {
+  const t = useTranslations();
   return (
     <form
       onSubmit={onSubmit}
       className="flex items-center gap-3 px-5 py-3.5 border-b border-line bg-canvas/60"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80"
-        alt="Current user"
-        className="h-9 w-9 rounded-full object-cover border border-line flex-shrink-0"
-      />
+      <span
+        aria-hidden
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink-muted flex-shrink-0"
+      >
+        <UserRound className="h-4 w-4" />
+      </span>
       <div className="relative flex-1">
         <input
           ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Add a manufacturing comment..."
+          placeholder={t("comments.addAManufacturingComment")}
           className="w-full rounded-full border border-line bg-surface px-4 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue transition pr-10"
         />
         {value.trim().length > 0 && (
@@ -44,3 +46,4 @@ export function CommentComposer({ inputRef, value, onChange, onSubmit, isSubmitt
     </form>
   );
 }
+

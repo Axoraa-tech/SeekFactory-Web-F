@@ -4,6 +4,9 @@ import { Search } from "lucide-react";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { cn } from "@/shared/lib/cn";
 import type { ThreadWithMessages } from "./chat-types";
+import { formatRelativeTime } from "@/shared/lib/format";
+import { useTranslations, useLocale } from "next-intl";
+import { useSupplierName } from "@/features/subscription";
 
 type Props = {
   threads: ThreadWithMessages[];
@@ -13,6 +16,7 @@ type Props = {
   onSearchChange: (value: string) => void;
   onSelectThread: (id: string) => void;
   mobileShowChat: boolean;
+  isSupplier?: boolean;
 };
 
 export function ChatThreadList({
@@ -23,7 +27,11 @@ export function ChatThreadList({
   onSearchChange,
   onSelectThread,
   mobileShowChat,
+  isSupplier = false,
 }: Props) {
+  const locale = useLocale();
+  const t = useTranslations();
+  const supplierName = useSupplierName();
   return (
     <div
       className={cn(
@@ -34,7 +42,7 @@ export function ChatThreadList({
       <div className="p-3.5 border-b border-slate-100 bg-white space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-            <span>Messages & Chats</span>
+            <span>{t("layout.messages.messagesChats")}</span>
             <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-brand-blue">
               {threads.length}
             </span>
@@ -47,7 +55,7 @@ export function ChatThreadList({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search manufacturers & chats..."
+            placeholder={t("chat.searchManufacturersChats")}
             className="w-full h-8 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs outline-none focus:border-brand-blue focus:bg-white transition-colors"
           />
         </div>
@@ -56,6 +64,15 @@ export function ChatThreadList({
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100/80 p-1 space-y-0.5">
         {filteredThreads.map((thread) => {
           const isSelected = thread.id === selectedThreadId;
+          const displayName = isSupplier
+            ? thread.buyerName || thread.buyerCompany || t("seller.messages.buyer")
+            : supplierName(thread.manufacturer.name);
+          const displayAvatar = isSupplier
+            ? thread.buyerAvatarUrl
+            : thread.manufacturer.logoUrl;
+          const displaySubtitle = isSupplier
+            ? thread.buyerCompany || thread.manufacturer.country
+            : thread.manufacturer.country;
 
           return (
             <button
@@ -70,27 +87,37 @@ export function ChatThreadList({
               )}
             >
               <div className="relative shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={thread.manufacturer.logoUrl}
-                  alt={thread.manufacturer.name}
-                  className="h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-2xs"
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+                {displayAvatar ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img loading="lazy" decoding="async" src={displayAvatar}
+                    alt={displayName}
+                    className="h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-2xs"
+                  />
+                ) : (
+                  <div className="h-10 w-10 rounded-xl bg-blue-50 border border-slate-200 flex items-center justify-center font-bold text-xs text-brand-blue shadow-2xs">
+                    {(displayName || "B").slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                {thread.counterpartOnline && (
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white"
+                    title={t("chat.online")}
+                  />
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex items-center gap-1 truncate">
                     <p className="font-bold text-xs text-slate-900 truncate">
-                      {thread.manufacturer.name}
+                      {displayName}
                     </p>
-                    {thread.manufacturer.verified && (
+                    {!isSupplier && thread.manufacturer.verified && (
                       <VerifiedBadge className="h-3 w-3 shrink-0" />
                     )}
                   </div>
                   <span className="text-[10px] text-slate-400 shrink-0 font-medium">
-                    {thread.lastMessageAt}
+                    {formatRelativeTime(thread.lastMessageAt, locale)}
                   </span>
                 </div>
 
@@ -98,11 +125,11 @@ export function ChatThreadList({
                   {thread.lastMessage}
                 </p>
 
-                <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-                  <span>{thread.manufacturer.country}</span>
-                  <span>•</span>
-                  <span className="text-emerald-600 font-semibold">Replies &lt; 2h</span>
-                </div>
+                {displaySubtitle && (
+                  <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-400 font-medium">
+                    <span>{displaySubtitle}</span>
+                  </div>
+                )}
               </div>
 
               {thread.unreadCount > 0 && (
@@ -117,3 +144,4 @@ export function ChatThreadList({
     </div>
   );
 }
+

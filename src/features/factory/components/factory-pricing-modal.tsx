@@ -1,29 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   X,
-  Sparkles,
   Check,
   ShieldCheck,
-  Award,
   Crown,
-  Building2,
-  PhoneCall,
-  Mail,
-  MessageCircle,
-  HelpCircle,
   ChevronDown,
   ChevronUp,
   FileText,
-  Globe2,
-  Users,
-  Briefcase,
   CheckCircle2,
   Minus,
   Star,
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
+import { useTranslations } from "next-intl";
+import { getApi } from "@/shared/api";
+import { PlanPaymentStep } from "@/components/modals/plan-payment-step";
+import { useRegionalSettings } from "@/shared/i18n/regional-context";
+import { RatesCredit } from "@/features/subscription";
+import type { FactoryMembershipPlan, PlanPayment } from "@/entities/plan";
 
 export type FactoryPlanTier =
   | "basic"
@@ -31,24 +27,105 @@ export type FactoryPlanTier =
   | "vip_partner"
   | "strategic_vip";
 
+/** The plan code the backend uses for each card, in ascending order. */
+const PLAN_CODE: Record<FactoryPlanTier, FactoryMembershipPlan> = {
+  basic: "basic",
+  premium: "premium",
+  vip_partner: "vip",
+  strategic_vip: "strategic",
+};
+const PLAN_ORDER: FactoryMembershipPlan[] = ["basic", "premium", "vip", "strategic"];
+/** The backend's plan names, lower case, to match a pending payment to its card. */
+const PLAN_NAME: Record<FactoryPlanTier, string> = {
+  basic: "basic listing",
+  premium: "premium",
+  vip_partner: "vip global partner",
+  strategic_vip: "strategic global vip",
+};
+/**
+ * Built-in annual prices in US dollars, shown until the admin-set prices load (Admin > Pricing
+ * Config). The backend prices the payment itself; this is for display.
+ */
+const DEFAULT_PLAN_USD: Record<FactoryMembershipPlan, number> = {
+  basic: 0,
+  premium: 1000,
+  vip: 10000,
+  strategic: 20000,
+};
+
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  currentTier?: string;
-  onSelectPlan: (tier: FactoryPlanTier, tierName: string) => void;
+  /** The factory's current plan (from its product usage); basic when unknown. */
+  currentPlan?: FactoryMembershipPlan;
 };
 
-export function FactoryPricingModal({
-  isOpen,
-  onClose,
-  currentTier = "basic",
-  onSelectPlan,
-}: Props) {
+/**
+ * Factory membership plans. A paid plan is bought like a buyer plan: pay through the QR code,
+ * upload the screenshot, and an admin activates the plan once the payment is confirmed.
+ */
+export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic" }: Props) {
+  const tr = useTranslations();
+  const tp = useTranslations("payment");
+  const { formatConverted } = useRegionalSettings();
+  const [planUsd, setPlanUsd] = useState<Record<FactoryMembershipPlan, number>>(DEFAULT_PLAN_USD);
+  const dollars = (usd: number) => `USD ${usd.toLocaleString("en-US")}`;
+  /** Headline price: yuan at today's market rate ("¥71,234"); dollars until rates load. */
+  const headlinePrice = (code: FactoryMembershipPlan) =>
+    formatConverted(planUsd[code], "USD", "CNY") ?? dollars(planUsd[code]);
+  /** Under the headline: the dollar price, when the headline is in yuan. */
+  const dollarLine = (code: FactoryMembershipPlan) =>
+    formatConverted(planUsd[code], "USD", "CNY") ? dollars(planUsd[code]) : undefined;
+  /** The payment step amount: dollars, plus yuan for the Alipay QR. */
+  const paymentAmount = (code: FactoryMembershipPlan) => {
+    const usd = planUsd[code];
+    const yuan = formatConverted(usd, "USD", "CNY");
+    return yuan ? `${dollars(usd)} ≈ ${yuan} (CNY)` : dollars(usd);
+  };
   const [activeView, setActiveView] = useState<"cards" | "matrix">("cards");
   const [remarksOpen, setRemarksOpen] = useState(false);
-  const [selectedPlanFeedback, setSelectedPlanFeedback] = useState<string | null>(null);
+  const [paying, setPaying] = useState<{ code: FactoryMembershipPlan; title: string } | null>(null);
+  const [payments, setPayments] = useState<PlanPayment[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Prices the admin set (Admin > Pricing Config); the built-in ones stay if this fails
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    getApi()
+      .platform.listManufacturerPlans()
+      .then((list) => {
+        if (cancelled) return;
+        setPlanUsd((prev) => {
+          const next = { ...prev };
+          for (const p of list) if (p.code in next && Number.isFinite(p.priceUsd)) next[p.code] = p.priceUsd;
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPaying(null);
+    setNotice(null);
+    let cancelled = false;
+    getApi()
+      .session.listMyPlanPayments()
+      .then((list) => { if (!cancelled) setPayments(list); })
+      .catch(() => { if (!cancelled) setPayments([]); });
+    return () => { cancelled = true; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  /** Basic listing renewal after the free first year (USD 300), shown in yuan. */
+  const renewalYuan = formatConverted(300, "USD", "CNY");
+  const latestPayment = payments[0];
+  const pendingPayment = latestPayment?.status === "PENDING" ? latestPayment : undefined;
+  const rejectedPayment = latestPayment?.status === "REJECTED" ? latestPayment : undefined;
+  const currentRank = PLAN_ORDER.indexOf(currentPlan);
 
   const tiers = [
     {
@@ -56,10 +133,10 @@ export function FactoryPricingModal({
       title: "BASIC LISTING",
       titleCn: "免费版",
       badge: "Free Starter",
-      price: "$0",
+      price: formatConverted(1, "USD", "CNY") ? "¥0" : "$0",
       period: "Year 1 (First 500)",
-      priceDetail: "Then $300/yr ($300/yr from 501st)",
-      priceDetailCn: "前 500 家首年免费，次年起 $300/年",
+      priceDetail: renewalYuan ? `Then ${renewalYuan}/yr (≈ USD 300/yr, from the 501st factory)` : "Then $300/yr ($300/yr from 501st)",
+      priceDetailCn: `前 500 家首年免费，次年起 ${renewalYuan ?? "$300"}/年`,
       popular: false,
       strategic: false,
       accentColor: "border-slate-200 bg-white",
@@ -222,13 +299,12 @@ export function FactoryPricingModal({
     },
   ];
 
+  // A paid plan above the current one opens the QR payment step; nothing changes until an admin approves
   const handleSelect = (tierId: FactoryPlanTier, title: string) => {
-    setSelectedPlanFeedback(`Selected ${title}! Updating factory membership status...`);
-    setTimeout(() => {
-      onSelectPlan(tierId, title);
-      setSelectedPlanFeedback(null);
-      onClose();
-    }, 900);
+    const code = PLAN_CODE[tierId];
+    if (code === "basic" || PLAN_ORDER.indexOf(code) <= currentRank || pendingPayment) return;
+    setNotice(null);
+    setPaying({ code, title });
   };
 
   return (
@@ -242,13 +318,13 @@ export function FactoryPricingModal({
       {/* Modal Dialog Box */}
       <div className="relative z-10 w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl flex flex-col my-auto">
         {/* Top Header Banner */}
-        <div className="relative bg-slate-900 px-6 py-6 sm:px-8 sm:py-7 text-white shrink-0 border-b border-white/10">
+        <div className="relative bg-brand-orange px-6 py-6 sm:px-8 sm:py-7 text-white shrink-0 border-b border-white/10">
           {/* Close Button */}
           <button
             type="button"
             onClick={onClose}
             className="absolute top-5 right-5 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
-            aria-label="Close modal"
+            aria-label={tr("common.closeModal")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -258,7 +334,7 @@ export function FactoryPricingModal({
               全球企业会员方案 • Global Enterprise Membership Plans
             </h2>
 
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
               Connect Factory Owners and Management directly with International Buyers, Importers, and Decision-Makers. Remove unnecessary middlemen and close deals directly.
             </p>
           </div>
@@ -269,10 +345,10 @@ export function FactoryPricingModal({
               type="button"
               onClick={() => setActiveView("cards")}
               className={cn(
-                "rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                "sf-btn-toggle rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer",
                 activeView === "cards"
                   ? "bg-white text-slate-900 shadow-sm"
-                  : "bg-white/10 text-white hover:bg-white/20"
+                  : "bg-white/20 text-white hover:bg-white/30"
               )}
             >
               Plan Overview (方案总览)
@@ -281,10 +357,10 @@ export function FactoryPricingModal({
               type="button"
               onClick={() => setActiveView("matrix")}
               className={cn(
-                "rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                "sf-btn-toggle rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer",
                 activeView === "matrix"
                   ? "bg-white text-slate-900 shadow-sm"
-                  : "bg-white/10 text-white hover:bg-white/20"
+                  : "bg-white/20 text-white hover:bg-white/30"
               )}
             >
               Complete 29-Feature Comparison Matrix (全部功能对比表)
@@ -292,21 +368,54 @@ export function FactoryPricingModal({
           </div>
         </div>
 
-        {/* Feedback alert if plan selected */}
-        {selectedPlanFeedback && (
-          <div className="bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white text-center flex items-center justify-center gap-2">
+        {/* Payment status: submitted just now, waiting for review, or last one rejected */}
+        {notice && (
+          <div role="status" className="bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white text-center flex items-center justify-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
-            <span>{selectedPlanFeedback}</span>
+            <span>{notice}</span>
+          </div>
+        )}
+        {!paying && !notice && pendingPayment && (
+          <div role="status" className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-xs text-amber-900">
+            <p className="font-bold">{tp("underReviewTitle")}</p>
+            <p className="mt-0.5">{tp("underReviewBody", { plan: pendingPayment.planName })}</p>
+          </div>
+        )}
+        {!paying && !pendingPayment && rejectedPayment && (
+          <div role="alert" className="border-b border-red-200 bg-red-50 px-6 py-2.5 text-xs text-red-800">
+            <p className="font-bold">{tp("rejectedTitle")}</p>
+            <p className="mt-0.5">{tp("rejectedBody", { reason: rejectedPayment.rejectionReason ?? "—" })}</p>
           </div>
         )}
 
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* PAYMENT STEP: QR code + payment screenshot */}
+          {paying && (
+            <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+              <PlanPaymentStep
+                planCode={paying.code as Exclude<FactoryMembershipPlan, "basic">}
+                planName={paying.title}
+                amountLabel={paymentAmount(paying.code)}
+                region="china"
+                onBack={() => setPaying(null)}
+                onSubmitted={(payment) => {
+                  setPayments((previous) => [payment, ...previous]);
+                  setPaying(null);
+                  setNotice(tp("submittedThanks"));
+                }}
+              />
+            </div>
+          )}
+
           {/* VIEW 1: 4 TIER PLAN CARDS */}
-          {activeView === "cards" && (
+          {!paying && activeView === "cards" && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {tiers.map((t) => {
-                const isSelected = currentTier.toLowerCase().includes(t.id);
+                const rank = PLAN_ORDER.indexOf(PLAN_CODE[t.id]);
+                const isSelected = rank === currentRank;
+                const isIncluded = rank < currentRank;
+                const isPendingPlan = !!pendingPayment && pendingPayment.planName.toLowerCase() === PLAN_NAME[t.id];
 
                 return (
                   <div
@@ -344,10 +453,15 @@ export function FactoryPricingModal({
                       <div className="pt-2">
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black text-slate-900 tracking-tight">
-                            {t.price}
+                            {planUsd[PLAN_CODE[t.id]] > 0 ? headlinePrice(PLAN_CODE[t.id]) : t.price}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500">{t.period}</span>
                         </div>
+                        {planUsd[PLAN_CODE[t.id]] > 0 && dollarLine(PLAN_CODE[t.id]) && (
+                          <p className="text-xs font-bold text-brand-orange mt-0.5" title="Annual price in US dollars; yuan at today's market rate">
+                            ≈ {dollarLine(PLAN_CODE[t.id])} / Year
+                          </p>
+                        )}
                         <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{t.priceDetail}</p>
                         <p className="text-[10px] text-slate-400 mt-0.5">{t.priceDetailCn}</p>
                       </div>
@@ -358,19 +472,27 @@ export function FactoryPricingModal({
                       <button
                         type="button"
                         onClick={() => handleSelect(t.id, t.title)}
+                        disabled={isSelected || isIncluded || !!pendingPayment || t.id === "basic"}
                         className={cn(
-                          "w-full py-2.5 px-4 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer",
-                          t.btnClass
+                          "sf-btn-commit w-full py-2.5 px-4 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer disabled:cursor-default disabled:active:scale-100",
+                          t.btnClass,
+                          (isIncluded || (!!pendingPayment && !isPendingPlan && !isSelected)) && "opacity-60"
                         )}
                       >
-                        {isSelected ? "Current Plan (当前方案)" : `Choose ${t.title}`}
+                        {isSelected
+                          ? "Current Plan (当前方案)"
+                          : isPendingPlan
+                            ? `${tp("underReviewTitle")}`
+                            : isIncluded || t.id === "basic"
+                              ? "Included (已包含)"
+                              : `Choose ${t.title}`}
                       </button>
                     </div>
 
                     {/* Features List */}
                     <div className="space-y-2 flex-1 pt-2">
                       <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                        Key Inclusions:
+                        {tr("seller.pricing.keyInclusions")}
                       </p>
                       <ul className="space-y-2 text-xs text-slate-600">
                         {t.features.map((f, idx) => (
@@ -384,7 +506,7 @@ export function FactoryPricingModal({
                       {t.notIncluded.length > 0 && (
                         <div className="pt-2 border-t border-slate-100 mt-3">
                           <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                            Not Included:
+                            {tr("seller.pricing.notIncluded")}
                           </p>
                           <ul className="space-y-1.5 text-[11px] text-slate-400">
                             {t.notIncluded.map((nf, idx) => (
@@ -404,7 +526,7 @@ export function FactoryPricingModal({
           )}
 
           {/* VIEW 2: COMPLETE 29-FEATURE MATRIX */}
-          {activeView === "matrix" && (
+          {!paying && activeView === "matrix" && (
             <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
@@ -419,15 +541,15 @@ export function FactoryPricingModal({
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[140px] bg-blue-900/60">
                         PREMIUM
-                        <span className="block text-[10px] text-blue-200 font-normal">USD 1,000 / Yr</span>
+                        <span className="block text-[10px] text-blue-200 font-normal">{headlinePrice("premium")} / Yr</span>
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[150px] bg-amber-900/60">
                         VIP GLOBAL PARTNER
-                        <span className="block text-[10px] text-amber-200 font-normal">USD 10,000 / Yr</span>
+                        <span className="block text-[10px] text-amber-200 font-normal">{headlinePrice("vip")} / Yr</span>
                       </th>
                       <th className="py-3.5 px-3 font-bold text-center min-w-[160px] bg-purple-950">
                         STRATEGIC VIP
-                        <span className="block text-[10px] text-purple-200 font-normal">USD 20,000 / Yr</span>
+                        <span className="block text-[10px] text-purple-200 font-normal">{headlinePrice("strategic")} / Yr</span>
                       </th>
                     </tr>
                   </thead>
@@ -498,7 +620,7 @@ export function FactoryPricingModal({
             <button
               type="button"
               onClick={() => setRemarksOpen((v) => !v)}
-              className="w-full flex items-center justify-between text-left font-bold text-sm text-slate-900 cursor-pointer"
+              className="sf-btn-toggle w-full flex items-center justify-between text-left font-bold text-sm text-slate-900 cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-[#1A73E8]" />
@@ -547,13 +669,14 @@ export function FactoryPricingModal({
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>SeekFactory Global Chairman Sourcing Network • ISO & SGS Audited Plants</span>
+            {formatConverted(1, "USD", "CNY") && <RatesCredit className="ml-2" />}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            className="sf-btn-soft rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
-            Close
+            {tr("common.close")}
           </button>
         </div>
       </div>

@@ -30,7 +30,6 @@ const eslintConfig = [
   {
     files: [
       "src/shared/api/**/*.{ts,tsx}",
-      "src/shared/mocks/**/*.{ts,tsx}",
     ],
     rules: {
       "no-restricted-imports": "off",

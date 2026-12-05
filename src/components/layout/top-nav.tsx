@@ -1,24 +1,32 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { cn } from "@/shared/lib/cn";
+import { useState, useEffect, useRef,useMemo  } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Plus, Building2 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { SearchBar } from "@/components/layout/search-bar";
 import { MessagesDropdown } from "@/components/layout/messages-dropdown";
 import { NotificationsDropdown } from "@/components/layout/notifications-dropdown";
 import { UserDropdown } from "@/components/layout/user-dropdown";
+import { VerifyEmailBanner } from "@/features/auth/verify-email-banner";
 import { LanguageCurrencyDropdown } from "@/components/layout/language-currency-dropdown";
 import { DynamicCategoryNav } from "@/features/explore/dynamic-category-nav";
+import { StartPostMenu } from "@/features/factory/post-composer/start-post-menu";
 import type { BuyerProfile } from "@/entities/user";
 import type { Category } from "@/entities/category";
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
+import { useBuyerPlan } from "@/features/subscription";
+import { useUnreadCountsRefresh } from "@/features/inbox/unread-store";
 
 type Props = {
   user: BuyerProfile | null;
   messageCount: number;
   notificationCount: number;
   categories: Category[];
+  allCategories?: Category[];
+   
 };
 
 /**
@@ -67,7 +75,7 @@ function UnifiedHeaderBackground({ hasCategories }: { hasCategories: boolean }) 
         x_right = actionsEl ? actionsEl.getBoundingClientRect().right - headerRect.left : cRect.right - headerRect.left;
       }
 
-      const H_tot = hasCategories ? Math.max(headerRect.height, H1 + 54) : H1;
+      const H_tot = hasCategories ? Math.max(headerRect.height, H1 + (W < 640 ? 46 : 54)) : H1;
 
       setLayout({
         viewportWidth: W,
@@ -96,11 +104,12 @@ function UnifiedHeaderBackground({ hasCategories }: { hasCategories: boolean }) 
   const { viewportWidth: W, H1, H_tot, x_left, x_right } = layout;
   const w = W < 640 ? 38 : 54;
 
-  // S-curve Bezier control handles
-  const pr1x = x_right - 0.38 * w;
-  const pr2x = x_right - 0.54 * w;
-  const pl1x = x_left + 0.54 * w;
-  const pl2x = x_left + 0.38 * w;
+  // S-curve Bezier control handles (balanced 0.45 handle tension for perfect smooth curvature)
+  const k = 0.45;
+  const pr1x = x_right - k * w;
+  const pr2x = x_right - (1 - k) * w;
+  const pl1x = x_left + (1 - k) * w;
+  const pl2x = x_left + k * w;
 
   // Closed path for fill & clip (entire unified header)
   const fullPathD = hasCategories
@@ -190,10 +199,31 @@ function UnifiedHeaderBackground({ hasCategories }: { hasCategories: boolean }) 
   );
 }
 
-export function TopNav({ user, messageCount, notificationCount, categories }: Props) {
+export function TopNav({ user, messageCount, notificationCount, categories, allCategories }: Props) {
   const { t } = useRegionalSettings();
+  const isManufacturer = user?.role === "Supplier";
+  const pathname = usePathname();
+
+  // The buyer plan lives on the account; keep the (root-level) plan provider in step with it
+  const { syncPlan } = useBuyerPlan();
+  // Live badge counts; the periodic refresh is also the "I'm online" heartbeat
+  useUnreadCountsRefresh(Boolean(user));
+  useEffect(() => {
+    syncPlan(user ? user.plan ?? "free" : null, user?.role === "Supplier");
+  }, [user, syncPlan]);
+
+  const childrenByParentId = useMemo(() => {
+    const map: Record<string, Category[]> = {};
+    for (const item of allCategories ?? []) {
+      if (!item.parentId) continue;
+      if (!map[item.parentId]) map[item.parentId] = [];
+      map[item.parentId].push(item);
+    }
+    return map;
+  }, [allCategories]);
 
   return (
+    <>
     <header className="sticky top-0 z-40 w-full select-none transform-gpu will-change-transform">
       {/* ==================================================================
           UNIFIED ARCHITECTURAL BACKGROUND — One single seamless surface.
@@ -208,38 +238,49 @@ export function TopNav({ user, messageCount, notificationCount, categories }: Pr
         {/* Tier 1: Logo, Search, Actions */}
         <div
           data-header-content
-          className="mx-auto flex h-[66px] sm:h-[70px] max-w-[1440px] items-center gap-3 sm:gap-4 lg:gap-5 px-3 sm:px-6"
+          className="mx-auto flex h-14 sm:h-[70px] max-w-[1440px] items-center gap-2 sm:gap-4 lg:gap-5 px-3 sm:px-6"
         >
           {/* Brand Logo */}
           <Link
             data-logo
             href="/"
             className="flex shrink-0 items-center py-1 group"
-            aria-label="SeekFactory home"
+            aria-label={t("layout.topNav.seekfactoryHome")}
           >
             <BrandLogo
               priority
-              className="h-11 sm:h-13 md:h-14 w-auto max-w-[190px] sm:max-w-[240px] md:max-w-[280px] object-contain object-left transition-transform duration-200 group-hover:scale-[1.02]"
+              className={cn(
+                "h-8 sm:h-12 md:h-14 w-auto max-w-[130px] object-contain object-left transition-transform duration-200 group-hover:scale-[1.02]",
+                isManufacturer ? "sm:max-w-[180px] xl:max-w-[220px]" : "sm:max-w-[220px] md:max-w-[280px]",
+              )}
             />
           </Link>
 
-          {/* Search Bar */}
-          <SearchBar categories={categories} />
+          {/* Search for everyone. Manufacturers get "Start a post" inside the bar, where buyers
+              have the Search button (Enter still searches; below lg the bottom bar has Post).
+              On the home feed it sits in the Seeks bar instead, so the bar keeps its Search button. */}
+          <SearchBar
+            categories={categories}
+            action={isManufacturer && pathname !== "/" ? <StartPostMenu inline /> : undefined}
+          />
 
           {/* Right Actions */}
-          <div data-actions className="ml-auto flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div data-actions className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2.5">
             {user ? (
               <>
-                <LanguageCurrencyDropdown />
+                <LanguageCurrencyDropdown compact={isManufacturer} />
                 <Link
                   href="/rfq/new"
-                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl bg-brand-blue px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] transition hover:bg-brand-blue-dark active:scale-95"
+                  className="sf-btn-commit inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-orange px-3 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_14px_0_rgba(242,107,33,0.35)] transition hover:bg-[#d85b17] active:scale-95"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">{t("nav.postRfq", "Post RFQ")}</span>
                 </Link>
-                <MessagesDropdown initialCount={messageCount} />
-                <NotificationsDropdown initialCount={notificationCount} />
+                {/* Below lg these live in the bottom MobileNav */}
+                <div className="hidden lg:flex items-center gap-2.5">
+                  <MessagesDropdown initialCount={messageCount} />
+                  <NotificationsDropdown initialCount={notificationCount} />
+                </div>
                 <UserDropdown
                   user={user}
                   messageCount={messageCount}
@@ -252,7 +293,7 @@ export function TopNav({ user, messageCount, notificationCount, categories }: Pr
 
                 <Link
                   href="/join?role=manufacturer"
-                  className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-brand-blue transition-all rounded-xl hover:bg-white/60 hover:backdrop-blur-sm hover:shadow-2xs"
+                  className="sf-btn-nav hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-brand-blue transition-all rounded-xl hover:bg-white/60 hover:backdrop-blur-sm hover:shadow-2xs"
                 >
                   <Building2 className="h-4 w-4 text-amber-600" />
                   <span>{t("nav.forManufacturers", "For Manufacturers")}</span>
@@ -260,7 +301,7 @@ export function TopNav({ user, messageCount, notificationCount, categories }: Pr
 
                 <Link
                   href="/rfq/new"
-                  className="hidden sm:inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-brand-blue/30 bg-blue-500/10 backdrop-blur-md px-3 sm:px-3.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue hover:text-white transition-all shadow-2xs active:scale-95"
+                  className="sf-btn-commit hidden sm:inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-brand-orange/30 bg-orange-500/10 backdrop-blur-md px-3 sm:px-3.5 text-xs font-semibold text-brand-orange hover:bg-brand-orange hover:text-white transition-all shadow-2xs active:scale-95"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{t("nav.postRfq", "Post RFQ")}</span>
@@ -268,14 +309,14 @@ export function TopNav({ user, messageCount, notificationCount, categories }: Pr
 
                 <Link
                   href="/login"
-                  className="h-9 sm:h-10 inline-flex items-center px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-800 hover:text-brand-blue transition-all rounded-xl hover:bg-white/60 hover:backdrop-blur-sm"
+                  className="sf-btn-nav hidden min-[380px]:inline-flex h-9 sm:h-10 items-center px-2 sm:px-3 text-xs sm:text-sm font-semibold text-slate-800 hover:text-brand-blue transition-all rounded-xl hover:bg-white/60 hover:backdrop-blur-sm"
                 >
                   {t("nav.signIn", "Sign in")}
                 </Link>
 
                 <Link
                   href="/join"
-                  className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full bg-gradient-to-r from-brand-blue via-blue-600 to-indigo-600 px-3.5 sm:px-5 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(37,99,235,0.45)] hover:brightness-105 active:scale-95"
+                  className="sf-btn-nav inline-flex h-9 sm:h-10 items-center justify-center whitespace-nowrap rounded-full bg-gradient-to-r from-brand-blue via-blue-600 to-indigo-600 px-3 sm:px-5 text-xs sm:text-sm font-semibold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] transition-all hover:shadow-[0_6px_20px_rgba(37,99,235,0.45)] hover:brightness-105 active:scale-95"
                 >
                   {t("nav.joinNow", "Join now")}
                 </Link>
@@ -287,17 +328,22 @@ export function TopNav({ user, messageCount, notificationCount, categories }: Pr
         {/* Tier 2: Categories */}
         {categories && categories.length > 0 && (
           <div className="mx-auto max-w-[1440px] px-3 sm:px-6">
-            <div className="pl-11 sm:pl-14 pr-14 sm:pr-18">
+            <div className="pl-6 sm:pl-14 pr-6 sm:pr-14">
               <DynamicCategoryNav
                 categories={categories}
+                allCategories={allCategories}
+                childrenByParentId={childrenByParentId}
                 forYouHref="/"
                 sticky={false}
-                className="rounded-none border-0 bg-transparent shadow-none"
+                className="border-0 bg-transparent shadow-none"
               />
             </div>
           </div>
         )}
       </div>
     </header>
+    {/* Below the header, not inside it: the notched header background covers everything within */}
+    {user && user.emailVerified === false && user.email && <VerifyEmailBanner email={user.email} />}
+    </>
   );
 }
