@@ -9,7 +9,7 @@ import type { ReelComment, ReelCommentReply } from "@/entities/comment";
 import type { RfqDraft, RfqItem } from "@/entities/rfq";
 import type { Cart, CheckoutLine, NewOrderRequest, OrderContact, OrderRequest, OrderStatus } from "@/entities/order";
 import type { BuyerPlanTier, BuyerProfile } from "@/entities/user";
-import type { BuyerPlan, ExchangeRates, FactoryMembershipPlan, PlanPayment, PlanPaymentInput } from "@/entities/plan";
+import type { BuyerPlan, ExchangeRates, FactoryMembershipPlan, FactoryPlanContent, PlanPayment, PlanPaymentInput } from "@/entities/plan";
 import type { JoinInput, LoginInput } from "@/features/auth/session-cookie";
 import type { Portal } from "@/features/auth/auth-tokens";
 import type { SellerStats } from "@/features/factory/types";
@@ -243,6 +243,8 @@ export type ManufacturerPlanPrice = { code: "basic" | "premium" | "vip" | "strat
 export interface PlatformRepository {
   listBuyerPlans(): Promise<BuyerPlan[]>;
   listManufacturerPlans(): Promise<ManufacturerPlanPrice[]>;
+  /** Plan text an admin saved for the factory membership plans; null means the built-in text. */
+  getFactoryPlanContent(): Promise<FactoryPlanContent | null>;
   getExchangeRates(): Promise<ExchangeRates>;
 }
 

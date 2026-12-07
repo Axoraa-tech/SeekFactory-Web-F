@@ -7,6 +7,7 @@
  */
 
 import type { FactoryCertificate } from "@/entities/factory-certificate";
+import type { FactoryPlanContent } from "@/entities/plan";
 import type { ShowcaseMode } from "@/features/feed/load-showcase";
 
 export type AnalyticsPeriod = 7 | 30 | 90 | 365;
@@ -250,6 +251,12 @@ export const adminData = {
   manufacturerPlans: () => adminRequest<AdminManufacturerPlan[]>("pricing/manufacturer-plans"),
   setManufacturerPlanPrice: (code: string, priceUsd: number) =>
     adminRequest<void>(`pricing/manufacturer-plans/${code}`, { method: "PUT", body: JSON.stringify({ priceUsd }) }),
+  /** Factory plan text (cards, comparison table, remarks); null while the built-in text applies. */
+  factoryPlanContent: () => adminRequest<FactoryPlanContent | null>("settings/factory-plan-content"),
+  saveFactoryPlanContent: (content: FactoryPlanContent) =>
+    adminRequest<FactoryPlanContent>("settings/factory-plan-content", { method: "PUT", body: JSON.stringify(content) }),
+  /** Back to the built-in text. */
+  resetFactoryPlanContent: () => adminRequest<void>("settings/factory-plan-content", { method: "DELETE" }),
   setBuyerPlanPrice: (code: string, prices: { priceInr: number; priceCny: number }) =>
     adminRequest<void>(`pricing/buyer-plans/${code}`, { method: "PUT", body: JSON.stringify(prices) }),
 
