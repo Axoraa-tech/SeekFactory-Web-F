@@ -822,7 +822,9 @@
       "continueAsGuest": "Continue browsing as guest",
       "alreadyOnSeekfactory": "Already on SeekFactory?",
       "newToSeekfactory": "New to SeekFactory?",
-      "welcomeCheckEmail": "Welcome to SeekFactory! We sent a verification link to {email}."
+      "welcomeCheckEmail": "Welcome to SeekFactory! We sent a verification link to {email}.",
+      "country": "Country / region",
+      "chooseCountry": "Choose your country."
     },
     "policy": {
       "minLength": "At least 8 characters",
@@ -867,6 +869,11 @@
       "title": "Verify your email",
       "detail": "We sent a confirmation link to {email}",
       "linkSent": "Link sent"
+    },
+    "finish": {
+      "title": "Finish signing up",
+      "body": "Add your country and phone number so factories can reach you about your RFQs.",
+      "continue": "Continue"
     }
   },
   "notFound": {

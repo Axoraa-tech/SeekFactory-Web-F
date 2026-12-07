@@ -822,7 +822,9 @@
       "continueAsGuest": "متابعة التصفح كضيف",
       "alreadyOnSeekfactory": "لديك حساب في SeekFactory؟",
       "newToSeekfactory": "جديد على SeekFactory؟",
-      "welcomeCheckEmail": "مرحباً بك في SeekFactory! أرسلنا رابط التحقق إلى {email}."
+      "welcomeCheckEmail": "مرحباً بك في SeekFactory! أرسلنا رابط التحقق إلى {email}.",
+      "country": "الدولة / المنطقة",
+      "chooseCountry": "اختر دولتك."
     },
     "policy": {
       "minLength": "8 أحرف على الأقل",
@@ -867,6 +869,11 @@
       "title": "تحقق من بريدك الإلكتروني",
       "detail": "أرسلنا رابط تأكيد إلى {email}",
       "linkSent": "تم إرسال الرابط"
+    },
+    "finish": {
+      "title": "أكمل التسجيل",
+      "body": "أضف دولتك ورقم هاتفك حتى تتمكن المصانع من التواصل معك بشأن طلبات عروض الأسعار الخاصة بك.",
+      "continue": "متابعة"
     }
   },
   "notFound": {
