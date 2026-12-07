@@ -822,7 +822,9 @@
       "continueAsGuest": "Als Gast weiterstöbern",
       "alreadyOnSeekfactory": "Bereits bei SeekFactory?",
       "newToSeekfactory": "Neu bei SeekFactory?",
-      "welcomeCheckEmail": "Willkommen bei SeekFactory! Wir haben einen Bestätigungslink an {email} gesendet."
+      "welcomeCheckEmail": "Willkommen bei SeekFactory! Wir haben einen Bestätigungslink an {email} gesendet.",
+      "country": "Land / Region",
+      "chooseCountry": "Wählen Sie Ihr Land."
     },
     "policy": {
       "minLength": "Mindestens 8 Zeichen",
@@ -867,6 +869,11 @@
       "title": "Bestätigen Sie Ihre E-Mail-Adresse",
       "detail": "Wir haben einen Bestätigungslink an {email} gesendet",
       "linkSent": "Link gesendet"
+    },
+    "finish": {
+      "title": "Registrierung abschließen",
+      "body": "Geben Sie Ihr Land und Ihre Telefonnummer an, damit Fabriken Sie zu Ihren Anfragen (RFQs) kontaktieren können.",
+      "continue": "Weiter"
     }
   },
   "notFound": {

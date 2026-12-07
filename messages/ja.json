@@ -822,7 +822,9 @@
       "continueAsGuest": "ゲストとして閲覧を続ける",
       "alreadyOnSeekfactory": "SeekFactory のアカウントをお持ちですか？",
       "newToSeekfactory": "SeekFactory は初めてですか？",
-      "welcomeCheckEmail": "SeekFactory へようこそ！{email} に認証リンクを送信しました。"
+      "welcomeCheckEmail": "SeekFactory へようこそ！{email} に認証リンクを送信しました。",
+      "country": "国・地域",
+      "chooseCountry": "国・地域を選択してください。"
     },
     "policy": {
       "minLength": "8 文字以上",
@@ -867,6 +869,11 @@
       "title": "メールアドレスを認証してください",
       "detail": "{email} に確認用リンクを送信しました",
       "linkSent": "リンクを送信しました"
+    },
+    "finish": {
+      "title": "登録を完了する",
+      "body": "工場があなたの見積依頼（RFQ）について連絡できるよう、国・地域と電話番号を追加してください。",
+      "continue": "続ける"
     }
   },
   "notFound": {
