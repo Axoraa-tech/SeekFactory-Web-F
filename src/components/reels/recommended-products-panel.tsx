@@ -1,6 +1,5 @@
 "use client";
 
-import { FactoryChatLink } from "@/features/messages/chat-popup";
 import { formatPriceRange } from "@/shared/lib/price-range";
 import { SupplierName } from "@/features/subscription";
 import { useCallback, useEffect, useState } from "react";
@@ -18,6 +17,7 @@ import { ProductImageCarousel } from "@/components/products/product-image-carous
 import { SupplierLockOverlay } from "@/components/reels/supplier-lock-overlay";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { AddToCartModal } from "@/features/orders/add-to-cart-modal";
+import { CommentsModalLazy } from "@/components/reels/comments-modal-lazy";
 import type { useRecommendedProducts } from "@/features/feed/use-recommended-products";
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
 import { minimumOrderQuantity } from "@/shared/lib/quantity";
@@ -183,6 +183,9 @@ function RecommendedProductCard({
   const { t, formatPrice, translateUnit } = useRegionalSettings();
   const router = useRouter();
   const [cartOpen, setCartOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  // Comments and replies posted here, on top of the count the catalog sent
+  const [commentsAdded, setCommentsAdded] = useState(0);
   const sharing = useProductShare(p.slug, p.name);
   const { productLikes } = useCatalogSnapshot();
   const like = productLikes.getState(p);
@@ -205,7 +208,7 @@ function RecommendedProductCard({
 
   return (
     <article
-      data-photo-interaction={cartOpen || sharing.pending || like.pending || undefined}
+      data-photo-interaction={cartOpen || commentsOpen || sharing.pending || like.pending || undefined}
       className={cn(
         "group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white transition-all hover:border-brand-orange/40 hover:shadow-md",
         compact && "w-64 shrink-0 snap-start",
@@ -234,15 +237,14 @@ function RecommendedProductCard({
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-3">
-        {/* Same icons as a seek: ask the factory, share, like, views, save (icons only, no labels) */}
+        {/* Same icons as a seek: comments, share, like, views, save (icons only, no labels) */}
         <div className="flex items-center justify-between rounded-xl bg-canvas/60 p-0.5 text-xs">
-          {factory?.slug && (
-            <FactoryChatLink slug={factory.slug} manufacturerId={factory.id}
-              aria-label={t("showcase.products.askFactory")} title={t("showcase.products.askFactory")}
-              className={ACTION}>
-              <MessageCircle className="h-4 w-4" />
-            </FactoryChatLink>
-          )}
+          <button type="button" onClick={(event) => { event.stopPropagation(); setCommentsOpen(true); }}
+            aria-label={t("seek.rail.openComments")} title={t("seek.rail.openComments")}
+            className={ACTION}>
+            <MessageCircle className="h-4 w-4" />
+            {p.commentsCount !== undefined && <span className="text-[11px] tabular-nums">{formatCount(p.commentsCount + commentsAdded)}</span>}
+          </button>
           <button type="button" disabled={sharing.pending} onClick={(event) => { event.stopPropagation(); void sharing.share(); }}
             aria-label={t("showcase.single.shareProduct")}
             title={sharing.status === "shared" ? t("showcase.single.productShared") : sharing.status === "error" ? t("showcase.single.productShareFailed") : t("showcase.single.shareProduct")}
@@ -365,6 +367,13 @@ function RecommendedProductCard({
           onClose={() => setCartOpen(false)}
         />
       )}
+      <CommentsModalLazy
+        productId={p.id}
+        reelTitle={p.name}
+        isOpen={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+        onCommentAdded={() => setCommentsAdded((n) => n + 1)}
+      />
     </article>
   );
 }

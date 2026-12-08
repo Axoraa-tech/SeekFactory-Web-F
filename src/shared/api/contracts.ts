@@ -219,6 +219,9 @@ export interface RfqRepository {
 export interface CommentRepository {
   listByReelId(reelId: string): Promise<ReelComment[]>;
   addComment(reelId: string, content: string, user?: { name: string; avatarUrl: string; companyName?: string }): Promise<ReelComment>;
+  /** A product's comments (the photo cards); replies and likes use the same calls as seeks. */
+  listByProductId(productId: string): Promise<ReelComment[]>;
+  addProductComment(productId: string, content: string): Promise<ReelComment>;
   addReply(commentId: string, content: string, user?: { name: string; avatarUrl: string; companyName?: string }): Promise<ReelCommentReply>;
   /** Likes or unlikes a comment or reply. */
   toggleLike(commentId: string): Promise<{ liked: boolean; likes: number }>;

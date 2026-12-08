@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X, MessageSquare } from "lucide-react";
 import type { ReelComment } from "@/entities/comment";
 import { getApi } from "@/shared/api";
@@ -11,8 +12,11 @@ import { CommentComposer } from "./comment-composer";
 import { CommentThreadItem } from "./comment-thread-item";
 import { useTranslations } from "next-intl";
 
-type Props = {
-  reelId: string;
+/** Whose comments these are: a seek's, or a product's (the photo cards). */
+type Thread = { reelId: string; productId?: undefined } | { productId: string; reelId?: undefined };
+
+type Props = Thread & {
+  /** Shown under the heading: the seek's title or the product's name. */
   reelTitle: string;
   isOpen: boolean;
   onClose: () => void;
@@ -23,6 +27,7 @@ const PAGE_SIZE = 4;
 
 export function CommentsModal({
   reelId,
+  productId,
   reelTitle,
   isOpen,
   onClose,
@@ -57,8 +62,8 @@ export function CommentsModal({
     let mounted = true;
     setLoading(true);
 
-    getApi()
-      .comments.listByReelId(reelId)
+    const comments = getApi().comments;
+    (productId ? comments.listByProductId(productId) : comments.listByReelId(reelId ?? ""))
       .then((data) => {
         if (!mounted) return;
         setComments(data);
@@ -83,7 +88,7 @@ export function CommentsModal({
     return () => {
       mounted = false;
     };
-  }, [isOpen, reelId, t]);
+  }, [isOpen, reelId, productId, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -130,7 +135,9 @@ export function CommentsModal({
     setIsSubmitting(true);
     setActionError(null);
     try {
-      const added = await getApi().comments.addComment(reelId, newCommentText.trim());
+      const text = newCommentText.trim();
+      const api = getApi().comments;
+      const added = productId ? await api.addProductComment(productId, text) : await api.addComment(reelId ?? "", text);
       setComments((prev) => [added, ...prev]);
       setLikedMap((prev) => ({ ...prev, [added.id]: { liked: false, count: 0 } }));
       setNewCommentText("");
@@ -174,9 +181,16 @@ export function CommentsModal({
   const visibleComments = comments.slice(0, visibleCount);
   const hasMore = visibleCount < comments.length;
 
-  return (
+  // On the page itself, not inside the card: cards in the products panel sit in their own layer,
+  // which put the top bar and card badges over the window. Above the seek pop-up (z-200), below toasts.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("comments.comments")}
+      // The wheel scrolls the comments, never the seeks behind them
+      data-prevent-seek-wheel
+      className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
@@ -276,6 +290,7 @@ export function CommentsModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
