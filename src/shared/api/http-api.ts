@@ -204,6 +204,7 @@ interface BackendProduct {
   likesCount?: number;
   likedByMe?: boolean;
   viewsCount?: number;
+  commentsCount?: number;
 }
 
 interface BackendManufacturer {
@@ -285,6 +286,7 @@ interface BackendCommentReply {
 
 interface BackendComment extends BackendCommentReply {
   reelId?: string;
+  productId?: string;
   replies?: BackendCommentReply[];
 }
 
@@ -1075,6 +1077,21 @@ export function createHttpApi(
         body: JSON.stringify({ content }),
       });
       return normalizeComment(res, reelId);
+    },
+
+    async listByProductId(productId: string): Promise<ReelComment[]> {
+      const list = await fetchJson<BackendComment[]>(`/api/v1/products/${encodeURIComponent(productId)}/comments`, {
+        cache: "no-store",
+      });
+      return list.map((c) => normalizeComment(c, ""));
+    },
+
+    async addProductComment(productId: string, content: string): Promise<ReelComment> {
+      const res = await fetchJson<BackendComment>(`/api/v1/products/${encodeURIComponent(productId)}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      });
+      return normalizeComment(res, "");
     },
 
     async addReply(commentId: string, content: string): Promise<ReelCommentReply> {
@@ -2038,6 +2055,7 @@ function normalizeProduct(p: BackendProduct): Product {
     likesCount: p.likesCount,
     likedByMe: p.likedByMe,
     viewsCount: p.viewsCount,
+    commentsCount: p.commentsCount,
   };
 }
 
@@ -2141,6 +2159,7 @@ function normalizeComment(c: BackendComment, reelId: string): ReelComment {
   return {
     ...normalizeReply(c),
     reelId: c.reelId || reelId,
+    productId: c.productId || undefined,
     replies: (c.replies || []).map(normalizeReply),
   };
 }
