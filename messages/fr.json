@@ -822,7 +822,9 @@
       "continueAsGuest": "Continuer en tant qu'invité",
       "alreadyOnSeekfactory": "Déjà inscrit sur SeekFactory ?",
       "newToSeekfactory": "Nouveau sur SeekFactory ?",
-      "welcomeCheckEmail": "Bienvenue sur SeekFactory ! Nous avons envoyé un lien de vérification à {email}."
+      "welcomeCheckEmail": "Bienvenue sur SeekFactory ! Nous avons envoyé un lien de vérification à {email}.",
+      "country": "Pays / région",
+      "chooseCountry": "Choisissez votre pays."
     },
     "policy": {
       "minLength": "Au moins 8 caractères",
@@ -867,6 +869,11 @@
       "title": "Vérifiez votre e-mail",
       "detail": "Nous avons envoyé un lien de confirmation à {email}",
       "linkSent": "Lien envoyé"
+    },
+    "finish": {
+      "title": "Finalisez votre inscription",
+      "body": "Ajoutez votre pays et votre numéro de téléphone pour que les usines puissent vous contacter au sujet de vos demandes de devis (RFQ).",
+      "continue": "Continuer"
     }
   },
   "notFound": {

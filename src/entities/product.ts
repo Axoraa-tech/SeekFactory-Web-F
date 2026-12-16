@@ -41,4 +41,6 @@ export type Product = {
   likedByMe?: boolean;
   /** Recorded views from the product API; undefined when the backend does not send them. */
   viewsCount?: number;
+  /** Comments and replies on the product; undefined when the backend does not send them. */
+  commentsCount?: number;
 };

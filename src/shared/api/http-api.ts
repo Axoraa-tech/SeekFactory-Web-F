@@ -38,7 +38,7 @@ import type {
   UploadKind,
 } from "@/shared/api/contracts";
 import type { CartItem } from "@/entities/order";
-import type { BuyerPlan, ExchangeRates, PlanPayment, PlanPaymentInput } from "@/entities/plan";
+import type { BuyerPlan, ExchangeRates, FactoryPlanContent, PlanPayment, PlanPaymentInput } from "@/entities/plan";
 import type { ManufacturerPlanPrice } from "./contracts";
 import type { NotificationType } from "@/entities/notification";
 import type { PriceTier } from "@/entities/product";
@@ -204,6 +204,7 @@ interface BackendProduct {
   likesCount?: number;
   likedByMe?: boolean;
   viewsCount?: number;
+  commentsCount?: number;
 }
 
 interface BackendManufacturer {
@@ -285,6 +286,7 @@ interface BackendCommentReply {
 
 interface BackendComment extends BackendCommentReply {
   reelId?: string;
+  productId?: string;
   replies?: BackendCommentReply[];
 }
 
@@ -1077,6 +1079,21 @@ export function createHttpApi(
       return normalizeComment(res, reelId);
     },
 
+    async listByProductId(productId: string): Promise<ReelComment[]> {
+      const list = await fetchJson<BackendComment[]>(`/api/v1/products/${encodeURIComponent(productId)}/comments`, {
+        cache: "no-store",
+      });
+      return list.map((c) => normalizeComment(c, ""));
+    },
+
+    async addProductComment(productId: string, content: string): Promise<ReelComment> {
+      const res = await fetchJson<BackendComment>(`/api/v1/products/${encodeURIComponent(productId)}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      });
+      return normalizeComment(res, "");
+    },
+
     async addReply(commentId: string, content: string): Promise<ReelCommentReply> {
       const res = await fetchJson<BackendCommentReply>(`/api/v1/comments/${encodeURIComponent(commentId)}/replies`, {
         method: "POST",
@@ -1392,6 +1409,10 @@ export function createHttpApi(
     async listManufacturerPlans(): Promise<ManufacturerPlanPrice[]> {
       const list = await fetchJson<ManufacturerPlanPrice[]>("/api/v1/pricing/manufacturer-plans");
       return list.map((p) => ({ ...p, priceUsd: Number(p.priceUsd) }));
+    },
+
+    async getFactoryPlanContent(): Promise<FactoryPlanContent | null> {
+      return (await fetchJson<FactoryPlanContent | null>("/api/v1/settings/factory-plan-content")) ?? null;
     },
 
     async getExchangeRates(): Promise<ExchangeRates> {
@@ -2034,6 +2055,7 @@ function normalizeProduct(p: BackendProduct): Product {
     likesCount: p.likesCount,
     likedByMe: p.likedByMe,
     viewsCount: p.viewsCount,
+    commentsCount: p.commentsCount,
   };
 }
 
@@ -2137,6 +2159,7 @@ function normalizeComment(c: BackendComment, reelId: string): ReelComment {
   return {
     ...normalizeReply(c),
     reelId: c.reelId || reelId,
+    productId: c.productId || undefined,
     replies: (c.replies || []).map(normalizeReply),
   };
 }

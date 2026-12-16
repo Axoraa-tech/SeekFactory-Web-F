@@ -822,7 +822,9 @@
       "continueAsGuest": "以访客身份继续浏览",
       "alreadyOnSeekfactory": "已有 SeekFactory 账号？",
       "newToSeekfactory": "初次使用 SeekFactory？",
-      "welcomeCheckEmail": "欢迎加入 SeekFactory！我们已向 {email} 发送验证链接。"
+      "welcomeCheckEmail": "欢迎加入 SeekFactory！我们已向 {email} 发送验证链接。",
+      "country": "国家/地区",
+      "chooseCountry": "请选择您的国家/地区。"
     },
     "policy": {
       "minLength": "至少 8 个字符",
@@ -867,6 +869,11 @@
       "title": "请验证您的邮箱",
       "detail": "确认链接已发送至 {email}",
       "linkSent": "已发送"
+    },
+    "finish": {
+      "title": "完成注册",
+      "body": "请添加您的国家/地区和电话号码，以便工厂就您的询价与您联系。",
+      "continue": "继续"
     }
   },
   "notFound": {

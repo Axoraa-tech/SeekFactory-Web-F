@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pencil } from "lucide-react";
+import Link from "next/link";
+import { FileText, Loader2, Pencil } from "lucide-react";
 import { adminData, type AdminManufacturerPlan } from "@/shared/api/admin-api";
 import { Modal, Pill, useToast } from "@/features/admin/ui";
 
@@ -48,11 +49,20 @@ export function FactoryPlansSection() {
 
   return (
     <section className="mt-10">
-      <h2 className="text-lg font-semibold text-slate-900">Factory membership plans</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-slate-900">Factory membership plans</h2>
+        <Link
+          href="/admin/pricing/plan-text"
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          <FileText className="h-4 w-4" /> Edit plan text
+        </Link>
+      </div>
       <p className="mt-1 mb-4 text-sm text-slate-500">
         Yearly prices manufacturers pay (Global Enterprise Membership Plans). Factories see the price in yuan at
         today&apos;s rate, with the dollar price under it. A change applies to new payments; payments already
-        submitted keep their amount.
+        submitted keep their amount. Plan names, the points on each card, the comparison table and the
+        remarks are edited under Edit plan text.
       </p>
 
       {error && (

@@ -822,7 +822,9 @@
       "continueAsGuest": "मेहमान के रूप में ब्राउज़ करना जारी रखें",
       "alreadyOnSeekfactory": "पहले से SeekFactory पर हैं?",
       "newToSeekfactory": "SeekFactory पर नए हैं?",
-      "welcomeCheckEmail": "SeekFactory में आपका स्वागत है! हमने {email} पर एक सत्यापन लिंक भेजा है।"
+      "welcomeCheckEmail": "SeekFactory में आपका स्वागत है! हमने {email} पर एक सत्यापन लिंक भेजा है।",
+      "country": "देश / क्षेत्र",
+      "chooseCountry": "अपना देश चुनें।"
     },
     "policy": {
       "minLength": "कम से कम 8 अक्षर",
@@ -867,6 +869,11 @@
       "title": "अपना ईमेल सत्यापित करें",
       "detail": "हमने {email} पर एक कन्फ़र्मेशन लिंक भेजा है",
       "linkSent": "लिंक भेज दिया गया"
+    },
+    "finish": {
+      "title": "साइन अप पूरा करें",
+      "body": "अपना देश और फ़ोन नंबर जोड़ें ताकि फ़ैक्टरियाँ आपके RFQ के बारे में आपसे संपर्क कर सकें।",
+      "continue": "जारी रखें"
     }
   },
   "notFound": {

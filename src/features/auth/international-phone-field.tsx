@@ -11,11 +11,13 @@ import {
 
 export { suggestedPhoneCountry } from "@/features/auth/phone-country-policy";
 
-export function InternationalPhoneField({ value, onChange, audience = "any" }: {
+export function InternationalPhoneField({ value, onChange, audience = "any", country: fixedCountry }: {
   value: string;
   onChange: (value: string) => void;
   /** Buyers: every country except China. Manufacturers: China (+86) only. */
   audience?: PhoneAudience;
+  /** Chosen in a country field above: the number keeps this country's calling code. */
+  country?: string;
 }) {
   const t = useTranslations();
   const id = useId();
@@ -28,20 +30,22 @@ export function InternationalPhoneField({ value, onChange, audience = "any" }: {
     () => defaultCountries.filter((country) => isPhoneCountryAllowed(parseCountry(country).iso2, audience)),
     [audience],
   );
-  const country = languages ? suggestedPhoneCountry(languages, audience) : undefined;
+  const country = fixedCountry ?? (languages ? suggestedPhoneCountry(languages, audience) : undefined);
   const chinaOnly = audience === "manufacturer";
+  const locked = chinaOnly || !!fixedCountry;
 
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="text-xs font-medium text-ink">{t("auth.card.registrationPhone")}</label>
       {country ? (
         <PhoneInput
-          // Remount when the role changes so the country list and default country reset
-          key={audience}
+          // Remount when the role or the chosen country changes so the country resets
+          key={`${audience}-${fixedCountry ?? ""}`}
           defaultCountry={country}
           countries={countries}
-          forceDialCode={chinaOnly}
-          hideDropdown={chinaOnly}
+          forceDialCode={locked}
+          hideDropdown={locked}
+          disableCountryGuess={!!fixedCountry}
           value={value}
           onChange={onChange}
           inputProps={{ id, name: "phone", required: true, autoComplete: "tel", "aria-describedby": `${id}-hint` }}

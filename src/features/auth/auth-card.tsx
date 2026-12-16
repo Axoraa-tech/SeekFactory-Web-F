@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { RoleToggle } from "@/features/auth/role-toggle";
 import { GoogleSignInButton } from "@/features/auth/google-sign-in-button";
@@ -15,7 +15,9 @@ import { getApi } from "@/shared/api";
 
 import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { InternationalPhoneField } from "@/features/auth/international-phone-field";
-import { isSignupPhoneAllowed, type PhoneAudience } from "@/features/auth/phone-country-policy";
+import { isSignupPhoneAllowed, suggestedPhoneCountry, type PhoneAudience } from "@/features/auth/phone-country-policy";
+import { CountrySelect } from "@/features/auth/country-select";
+import { countryName, finishSignupHref, needsContactDetails, phoneWithCountry } from "@/features/auth/contact-details";
 import { useTranslations } from "next-intl";
 
 
@@ -48,7 +50,9 @@ export function AuthCard({
   const role: "Buyer" | "Supplier" = isManufacturer ? "Supplier" : "Buyer";
   const next = searchParams.get("next") ?? undefined;
 
-  const [method, setMethod] = useState<"email" | "phone">("email");
+  const [chosenMethod, setMethod] = useState<"email" | "phone">("email");
+  // Joining always takes an email and a password (the backend registers with both)
+  const method = mode === "join" ? "email" : chosenMethod;
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState(initialPassword);
   const [phone, setPhone] = useState(initialPhone);
@@ -57,6 +61,13 @@ export function AuthCard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  // Buyers say where they are; the phone number takes that country's calling code
+  const askCountry = mode === "join" && !isManufacturer;
+  const [buyerCountry, setBuyerCountry] = useState<string>();
+  useEffect(() => {
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+    setBuyerCountry((current) => current ?? suggestedPhoneCountry(languages, "buyer"));
+  }, []);
 
   // Every signup needs a phone: buyers from any country except China, manufacturers from China (+86) only
   const needsPhone = method === "phone" || mode === "join";
@@ -84,6 +95,10 @@ export function AuthCard({
     setError("");
     const form = new FormData(event.currentTarget);
 
+    if (askCountry && !buyerCountry) {
+      setError(t("auth.card.chooseCountry"));
+      return;
+    }
     if (needsPhone && !isValidPhoneNumber(phone || "")) {
       setError(t("auth.card.enterAValidPhoneNumber"));
       return;
@@ -124,6 +139,8 @@ export function AuthCard({
       phone: needsPhone ? parsePhoneNumberFromString(phone)?.number : undefined,
       otp: String(form.get("otp") ?? "").trim() || undefined,
       companyName: String(form.get("companyName") ?? "") || undefined,
+      // Stored in English, like the mobile app; manufacturers register from China
+      country: mode === "join" ? countryName(isManufacturer ? "cn" : buyerCountry!) : undefined,
     };
     try {
       const api = getApi();
@@ -156,9 +173,13 @@ export function AuthCard({
     setNotice("");
     setSaving(true);
     try {
-      const user = await getApi().session.loginWithGoogle(idToken);
+      const api = getApi();
+      const user = await api.session.loginWithGoogle(idToken);
       // First Google sign-in: name, email and photo come from Google; let them review it and add the rest
-      router.push(user.firstLogin && !next ? "/profile?welcome=1" : postAuthPath("Buyer", next));
+      const destination = user.firstLogin && !next ? "/profile?welcome=1" : postAuthPath("Buyer", next);
+      // Google gives no phone or country: buyers add them before going on
+      const me = await api.session.getCurrentUser("buyer");
+      router.push(needsContactDetails(me) ? finishSignupHref(destination) : destination);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error && err.message ? err.message : t("auth.card.googleSignInFailed"));
@@ -293,7 +314,17 @@ export function AuthCard({
           </>
         )}
 
-        {needsPhone && <InternationalPhoneField audience={phoneAudience} value={phone} onChange={(value) => {
+        {askCountry && (
+          <CountrySelect
+            value={buyerCountry}
+            onChange={(iso2) => {
+              setBuyerCountry(iso2);
+              setPhone((current) => phoneWithCountry(current, iso2));
+            }}
+          />
+        )}
+
+        {needsPhone && <InternationalPhoneField audience={phoneAudience} country={askCountry ? buyerCountry : undefined} value={phone} onChange={(value) => {
           setPhone(value);
           setOtpSent(false);
           setNotice("");
@@ -335,7 +366,7 @@ export function AuthCard({
         </button>
       </form>
 
-      <button
+      {mode === "login" && <button
         type="button"
         className="sf-btn-toggle mt-2 w-full text-xs font-semibold text-brand-orange hover:text-[#d85b17] hover:underline text-center"
         onClick={() => {
@@ -346,7 +377,7 @@ export function AuthCard({
         }}
       >
         {method === "email" ? t("auth.card.usePhoneInstead") : t("auth.card.useEmailInstead")}
-      </button>
+      </button>}
 
       <div className="my-3 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-200" />

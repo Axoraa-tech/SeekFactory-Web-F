@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { ShieldCheck, Factory, Zap } from "lucide-react";
 import { AuthCard } from "@/features/auth/auth-card";
-import { BrandLogo } from "@/components/ui/brand-logo";
 import { WorkingIllustrationAnimation } from "@/components/auth/working-illustration-animation";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -19,11 +18,8 @@ export default function LoginPage() {
     <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-8 lg:gap-12 py-2 sm:py-6 px-2 sm:px-4">
       {/* Left Column: Visual Showcase with High-Quality Animated Vector Illustration */}
       <div className="flex-1 w-full max-w-lg lg:max-w-[480px] flex flex-col items-center lg:items-start text-center lg:text-left space-y-4 sm:space-y-5">
-        {/* SeekFactory Logo & Headline */}
+        {/* Headline (the SeekFactory logo is in the top bar, linking home) */}
         <div className="space-y-3">
-          <div className="flex items-center justify-center lg:justify-start mb-0.5 sm:mb-1">
-            <BrandLogo className="h-11 sm:h-12 lg:h-14 w-auto max-w-[270px] sm:max-w-[300px] object-contain object-left" priority />
-          </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 leading-tight">
             {t("auth.loginPage.sourceSmarterWithVerifiedGlobal")}
           </h1>

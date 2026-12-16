@@ -1,7 +1,7 @@
 import { RTL_LOCALES, htmlLang, toLocale } from "@/i18n/config";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "@/styles/globals.css";
 import { Analytics } from '@vercel/analytics/react';
 import { NextIntlClientProvider } from "next-intl";
@@ -16,11 +16,13 @@ import { RegionalSettingsProvider } from "@/shared/i18n/regional-context";
 import { BuyerPlanProvider } from "@/features/subscription";
 import { UpgradePlanModal } from "@/components/modals/upgrade-plan-modal";
 
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+// Self-hosted (Google Fonts latin subset, variable 400-800) so builds never depend on fetching
+// fonts.googleapis.com, which made CI builds fail when Google answered oddly.
+const sans = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
   display: "swap",
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "400 800",
 });
 
 export async function generateMetadata(): Promise<Metadata> {

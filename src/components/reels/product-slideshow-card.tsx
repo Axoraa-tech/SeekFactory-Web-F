@@ -1,6 +1,5 @@
 "use client";
 
-import { FactoryChatLink } from "@/features/messages/chat-popup";
 import { SupplierName } from "@/features/subscription";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -22,6 +21,7 @@ import {
 import { useTranslations } from "next-intl";
 import { ProductActionBar } from "@/components/ui/product-action-bar";
 import { SupplierLockOverlay } from "@/components/reels/supplier-lock-overlay";
+import { CommentsModalLazy } from "@/components/reels/comments-modal-lazy";
 import { SeekTrustBadge } from "@/components/reels/seek-trust-strip";
 import { useFollow, useRequireSignIn } from "@/features/engagement/use-engagement";
 import { useProductShare } from "@/features/engagement/use-product-share";
@@ -63,13 +63,17 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
   const requireSignIn = useRequireSignIn();
   // Saves made here, by product id; the rest come from the product's savedByMe
   const [savedOverrides, setSavedOverrides] = useState<Record<string, boolean>>({});
+  // The product whose comments are open: kept, so the slide moving on does not swap the thread
+  const [commentsFor, setCommentsFor] = useState<Product | null>(null);
+  // Comments and replies posted here, by product id, on top of the count the catalog sent
+  const [commentsAdded, setCommentsAdded] = useState<Record<string, number>>({});
 
   const count = products.length;
   const safeIndex = Math.min(index, count - 1);
   const product = products[safeIndex];
   // Hooks run before the early return below, so share takes the slide's product or blanks
   const sharing = useProductShare(product?.slug ?? "", product?.name ?? "");
-  const running = visible && !hovered && count > 1;
+  const running = visible && !hovered && !commentsFor && count > 1;
 
   // Auto-advance only while the card is the one in view
   useEffect(() => {
@@ -116,6 +120,7 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
   ].slice(0, 4);
 
   return (
+    <>
     <article
       ref={cardRef}
       onMouseEnter={() => setHovered(true)}
@@ -312,18 +317,21 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
           />
         </div>
 
-        {/* Engagement bar for the product on show, styled like a seek's. Products have no comments,
-            so "comment" asks the factory in chat. */}
+        {/* Engagement bar for the product on show, styled like a seek's. The comment icon opens this
+            product's comments, as on a seek; Chat above asks the factory. */}
         <div className="flex select-none items-center justify-between border-t border-[rgba(28,22,22,0.06)] p-1 text-xs">
-          <FactoryChatLink
-            slug={manufacturer.slug}
-            manufacturerId={manufacturer.id}
-            aria-label={t("showcase.products.askFactory")}
-            title={t("showcase.products.askFactory")}
+          <button
+            type="button"
+            onClick={() => setCommentsFor(product)}
+            aria-label={t("seek.rail.openComments")}
+            title={t("seek.rail.openComments")}
             className="sf-btn-soft flex flex-1 items-center justify-center gap-1 rounded-xl px-2 py-1 text-ink-muted transition hover:bg-white/90 hover:text-brand-blue hover:shadow-xs"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-          </FactoryChatLink>
+            {product.commentsCount !== undefined && (
+              <span className="text-[11px] font-medium">{formatCount(product.commentsCount + (commentsAdded[product.id] ?? 0))}</span>
+            )}
+          </button>
 
           <span className="h-4 w-px bg-[rgba(28,22,22,0.08)]" />
 
@@ -392,5 +400,19 @@ export function ProductSlideshowCard({ manufacturer, products, fill }: Props) {
         </div>
       </div>
     </article>
+
+    {commentsFor && (
+      <CommentsModalLazy
+        productId={commentsFor.id}
+        reelTitle={commentsFor.name}
+        isOpen
+        onClose={() => setCommentsFor(null)}
+        onCommentAdded={() => {
+          const id = commentsFor.id;
+          setCommentsAdded((added) => ({ ...added, [id]: (added[id] ?? 0) + 1 }));
+        }}
+      />
+    )}
+    </>
   );
 }
