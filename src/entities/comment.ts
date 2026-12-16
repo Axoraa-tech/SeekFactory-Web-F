@@ -8,11 +8,15 @@ export type ReelCommentReply = {
   content: string;
   createdAt: string;
   likes: number;
+  likedByMe?: boolean;
 };
 
 export type ReelComment = {
   id: string;
+  /** The seek commented on; empty for a product comment. */
   reelId: string;
+  /** The product commented on (photo cards); undefined for a seek comment. */
+  productId?: string;
   authorName: string;
   authorAvatarUrl: string;
   authorCompany?: string;
@@ -21,5 +25,6 @@ export type ReelComment = {
   content: string;
   createdAt: string;
   likes: number;
+  likedByMe?: boolean;
   replies: ReelCommentReply[];
 };

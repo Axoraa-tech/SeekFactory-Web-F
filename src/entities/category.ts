@@ -18,6 +18,12 @@ export type CategoryIconKey =
   | "transport"
   | "waste"
   | "woodworking"
+  | "tool"
+  | "flame"
+  | "box"
+  | "layers"
+  | "cpu"
+  | "zap"
   | "other";
 
 export type Category = {
@@ -27,4 +33,7 @@ export type Category = {
   listingCount: number;
   parentId: string | null;
   icon: CategoryIconKey;
+  /** Admin-chosen position among siblings (0 = first); null/absent follows, A-Z. */
+  displayOrder?: number | null;
+  subcategories?: Category[];
 };

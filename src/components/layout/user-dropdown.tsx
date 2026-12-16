@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   User,
-  Edit3,
   FileText,
   MessageSquare,
   Bell,
@@ -13,10 +12,22 @@ import {
   LogOut,
   ChevronDown,
   Sparkles,
+  Package,
+  ShoppingCart,
+  Building2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/avatar";
-import type { BuyerProfile } from "@/entities/user";
+import type { BuyerPlanTier, BuyerProfile } from "@/entities/user";
 import { getApi } from "@/shared/api";
+import { resetFollowStore } from "@/features/engagement/follow-store";
+import { resetUnreadCounts, useUnreadCounts } from "@/features/inbox/unread-store";
+
+const PLAN_KEYS: Record<BuyerPlanTier, string> = {
+  free: "userMenu.plan.free",
+  pro: "userMenu.plan.pro",
+  enterprise: "userMenu.plan.enterprise",
+};
 
 type UserDropdownProps = {
   user: BuyerProfile;
@@ -26,9 +37,14 @@ type UserDropdownProps = {
 
 export function UserDropdown({
   user,
-  messageCount = 0,
-  notificationCount = 0,
+  messageCount: initialMessageCount = 0,
+  notificationCount: initialNotificationCount = 0,
 }: UserDropdownProps) {
+  const t = useTranslations();
+  const { messages: messageCount, notifications: notificationCount } = useUnreadCounts({
+    messages: initialMessageCount,
+    notifications: initialNotificationCount,
+  });
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -59,7 +75,9 @@ export function UserDropdown({
   async function handleLogout() {
     try {
       setIsLoggingOut(true);
-      await getApi().session.logout();
+      await getApi().session.logout(user.role);
+      resetFollowStore();
+      resetUnreadCounts();
       setIsOpen(false);
       router.push("/");
       router.refresh();
@@ -98,7 +116,7 @@ export function UserDropdown({
             {user.name}
           </span>
           <span className="block text-[11px] font-medium text-ink-muted">
-            {user.role === "Supplier" ? "Manufacturer" : "Buyer"}
+            {user.role === "Supplier" ? t("userMenu.manufacturer") : t("userMenu.plan.free")}
           </span>
         </span>
         <ChevronDown
@@ -120,7 +138,7 @@ export function UserDropdown({
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-semibold text-brand-blue">
                     <Sparkles className="h-3 w-3 text-brand-blue" />
-                    {user.role === "Supplier" ? "Verified Manufacturer" : "Verified Buyer"}
+                    {user.role === "Supplier" ? t("userMenu.manufacturer") : t(PLAN_KEYS[user.plan ?? "free"])}
                   </span>
                 </div>
               </div>
@@ -129,6 +147,7 @@ export function UserDropdown({
 
           {/* Menu Sections */}
           <div className="space-y-0.5 text-xs font-medium text-ink">
+            {/* One entry: the profile page shows the details and edits them in place */}
             <Link
               href="/profile"
               onClick={() => setIsOpen(false)}
@@ -136,24 +155,22 @@ export function UserDropdown({
             >
               <div className="flex items-center gap-2.5">
                 <User className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>View Profile</span>
+                <span>{t("userMenu.myProfile")}</span>
               </div>
-              <span className="text-[10px] text-ink-faint group-hover:text-brand-blue">Public</span>
             </Link>
 
-            <Link
-              href="/profile"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-lg px-3 py-2.5 hover:bg-canvas hover:text-brand-blue transition-colors group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Edit3 className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>Edit Profile & Company</span>
-              </div>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-ink-muted group-hover:bg-blue-100 group-hover:text-brand-blue">
-                Edit
-              </span>
-            </Link>
+            {user.role === "Supplier" && (
+              <Link
+                href="/factory?tab=products"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-lg px-3 py-2.5 hover:bg-canvas hover:text-brand-blue transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Building2 className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
+                  <span>{t("userMenu.supplierWorkspace")}</span>
+                </div>
+              </Link>
+            )}
 
             <Link
               href="/messages"
@@ -162,7 +179,7 @@ export function UserDropdown({
             >
               <div className="flex items-center gap-2.5">
                 <MessageSquare className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>Messages</span>
+                <span>{t("nav.messages")}</span>
               </div>
               {messageCount > 0 && (
                 <span className="rounded-full bg-brand-blue px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -178,7 +195,7 @@ export function UserDropdown({
             >
               <div className="flex items-center gap-2.5">
                 <Bell className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>Notifications</span>
+                <span>{t("nav.notifications")}</span>
               </div>
               {notificationCount > 0 && (
                 <span className="rounded-full bg-brand-orange px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -188,13 +205,35 @@ export function UserDropdown({
             </Link>
 
             <Link
-              href="/rfq/new"
+              href="/profile?tab=rfqs"
               onClick={() => setIsOpen(false)}
               className="flex items-center justify-between rounded-lg px-3 py-2.5 hover:bg-canvas hover:text-brand-blue transition-colors group"
             >
               <div className="flex items-center gap-2.5">
                 <FileText className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>My RFQs & Orders</span>
+                <span>{t("userMenu.myRfqs")}</span>
+              </div>
+            </Link>
+
+            <Link
+              href="/orders"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center justify-between rounded-lg px-3 py-2.5 hover:bg-canvas hover:text-brand-blue transition-colors group"
+            >
+              <div className="flex items-center gap-2.5">
+                <Package className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
+                <span>{t("userMenu.myOrders")}</span>
+              </div>
+            </Link>
+
+            <Link
+              href="/cart"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center justify-between rounded-lg px-3 py-2.5 hover:bg-canvas hover:text-brand-blue transition-colors group"
+            >
+              <div className="flex items-center gap-2.5">
+                <ShoppingCart className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
+                <span>{t("userMenu.cart")}</span>
               </div>
             </Link>
           </div>
@@ -204,13 +243,13 @@ export function UserDropdown({
           {/* Account Settings & Sign out */}
           <div className="space-y-0.5 text-xs font-medium">
             <Link
-              href="/profile"
+              href="/profile#account-security"
               onClick={() => setIsOpen(false)}
               className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-ink hover:bg-canvas hover:text-brand-blue transition-colors group"
             >
               <div className="flex items-center gap-2.5">
                 <Settings className="h-4 w-4 text-ink-muted group-hover:text-brand-blue transition-colors" />
-                <span>Account Settings</span>
+                <span>{t("userMenu.accountSettings")}</span>
               </div>
             </Link>
 
@@ -222,7 +261,7 @@ export function UserDropdown({
             >
               <div className="flex items-center gap-2.5">
                 <LogOut className="h-4 w-4 text-red-500 transition-transform group-hover:-translate-x-0.5" />
-                <span className="font-semibold">{isLoggingOut ? "Signing out..." : "Sign out"}</span>
+                <span className="font-semibold">{isLoggingOut ? t("userMenu.signingOut") : t("userMenu.signOut")}</span>
               </div>
             </button>
           </div>

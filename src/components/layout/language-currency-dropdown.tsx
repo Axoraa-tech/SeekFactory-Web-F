@@ -9,8 +9,20 @@ import {
   type LanguageOption,
   type CurrencyOption,
 } from "@/shared/i18n/regional-context";
+import { useTranslations } from "next-intl";
 
-export function LanguageCurrencyDropdown() {
+/**
+ * `align="right"` opens the panel leftwards, for triggers near the right edge of the page.
+ * `compact` slims the trigger where the header is crowded (manufacturers' TopNav).
+ */
+export function LanguageCurrencyDropdown({
+  align = "left",
+  compact = false,
+}: {
+  align?: "left" | "right";
+  compact?: boolean;
+}) {
+  const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const { selectedLanguage, selectedCurrency, setLanguage, setCurrency } = useRegionalSettings();
 
@@ -82,17 +94,19 @@ export function LanguageCurrencyDropdown() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`group flex items-center gap-2 rounded-full border py-1.5 pl-2 pr-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 ${
+        className={`sf-btn-soft group flex items-center rounded-full border transition-all ${compact ? "gap-1.5 py-1 pl-1.5 pr-2" : "gap-2 py-1.5 pl-2 pr-3"} duration-200 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 ${
           isOpen
             ? "border-brand-blue bg-blue-50/50 shadow-sm"
             : "border-transparent hover:border-line hover:bg-canvas"
         }`}
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100/80 text-brand-blue ring-2 ring-brand-blue/20 transition-transform duration-200 group-hover:scale-105">
-          <Globe className="h-4 w-4" />
+        <div
+          className={`flex items-center justify-center rounded-full bg-blue-100/80 text-brand-blue ring-2 ring-brand-blue/20 transition-transform duration-200 group-hover:scale-105 ${compact ? "h-6 w-6" : "h-7 w-7"}`}
+        >
+          <Globe className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
         </div>
         <span className="hidden sm:block text-left leading-tight">
-          <span className="block text-xs font-semibold text-ink group-hover:text-brand-blue transition-colors">
+          <span className="block whitespace-nowrap text-xs font-semibold text-ink group-hover:text-brand-blue transition-colors">
             {selectedLanguage.code} <span className="text-ink-faint font-normal">/</span> {selectedCurrency.code}
           </span>
         </span>
@@ -100,7 +114,7 @@ export function LanguageCurrencyDropdown() {
           {selectedLanguage.code}
         </span>
         <ChevronDown
-          className={`h-4 w-4 text-ink-faint transition-transform duration-200 ${
+          className={`text-ink-faint transition-transform duration-200 ${compact ? "h-3.5 w-3.5" : "h-4 w-4"} ${
             isOpen ? "rotate-180 text-brand-blue" : "group-hover:text-ink"
           }`}
         />
@@ -108,7 +122,7 @@ export function LanguageCurrencyDropdown() {
 
       {/* Modern Dropdown Menu matching UserDropdown layout & design */}
       {isOpen && (
-        <div className="absolute left-0 mt-2 w-72 sm:w-80 origin-top-left rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 focus:outline-none z-50 transition-all animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className={`absolute mt-2 w-72 sm:w-80 max-w-[calc(100vw-24px)] ${align === "right" ? "right-0 origin-top-right" : "right-0 sm:right-auto sm:left-0 origin-top-right sm:origin-top-left"} rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 focus:outline-none z-50 transition-all animate-in fade-in slide-in-from-top-2 duration-200`}>
           {/* Header Card matching UserDropdown */}
           <div className="mb-2 rounded-xl bg-gradient-to-br from-slate-50 to-blue-50/40 p-3 border border-slate-100">
             <div className="flex items-center gap-3">
@@ -116,8 +130,8 @@ export function LanguageCurrencyDropdown() {
                 <Globe className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-ink">Regional Settings</p>
-                <p className="truncate text-xs text-ink-muted">Language & Currency Preferences</p>
+                <p className="truncate text-sm font-bold text-ink">{t("regional.regionalSettings")}</p>
+                <p className="truncate text-xs text-ink-muted">{t("regional.languageCurrencyPreferences")}</p>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-semibold text-brand-blue">
                     <Sparkles className="h-3 w-3 text-brand-blue" />
@@ -145,7 +159,7 @@ export function LanguageCurrencyDropdown() {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Languages className="h-4 w-4 shrink-0 text-ink-muted group-hover:text-brand-blue transition-colors" />
                   <div className="text-left truncate">
-                    <span className="block text-xs font-semibold">Language</span>
+                    <span className="block text-xs font-semibold">{t("regional.language")}</span>
                     <span className="block text-[11px] text-ink-muted font-normal truncate">
                       {selectedLanguage.flag} {selectedLanguage.name}
                     </span>
@@ -170,7 +184,7 @@ export function LanguageCurrencyDropdown() {
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-faint" />
                     <input
                       type="text"
-                      placeholder="Search language..."
+                      placeholder={t("regional.searchLanguage")}
                       value={langSearch}
                       onChange={(e) => setLangSearch(e.target.value)}
                       className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-8 pr-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue/30"
@@ -200,7 +214,7 @@ export function LanguageCurrencyDropdown() {
                         </button>
                       ))
                     ) : (
-                      <div className="p-2 text-center text-xs text-ink-muted">No language found</div>
+                      <div className="p-2 text-center text-xs text-ink-muted">{t("regional.noLanguageFound")}</div>
                     )}
                   </div>
                 </div>
@@ -222,9 +236,9 @@ export function LanguageCurrencyDropdown() {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <DollarSign className="h-4 w-4 shrink-0 text-ink-muted group-hover:text-brand-blue transition-colors" />
                   <div className="text-left truncate">
-                    <span className="block text-xs font-semibold">Currency</span>
+                    <span className="block text-xs font-semibold">{t("currency.label")}</span>
                     <span className="block text-[11px] text-ink-muted font-normal truncate">
-                      {selectedCurrency.symbol} - {selectedCurrency.name}
+                      {selectedCurrency.symbol} - {t(`currency.names.${selectedCurrency.code}`)}
                     </span>
                   </div>
                 </div>
@@ -247,7 +261,7 @@ export function LanguageCurrencyDropdown() {
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-ink-faint" />
                     <input
                       type="text"
-                      placeholder="Search currency..."
+                      placeholder={t("currency.search")}
                       value={currSearch}
                       onChange={(e) => setCurrSearch(e.target.value)}
                       className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-8 pr-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue/30"
@@ -269,7 +283,7 @@ export function LanguageCurrencyDropdown() {
                           <span className="flex items-center gap-2 truncate">
                             <span className="w-5 text-center font-bold text-slate-700">{curr.symbol}</span>
                             <span>{curr.code}</span>
-                            <span className="text-[11px] text-ink-muted">({curr.name})</span>
+                            <span className="text-[11px] text-ink-muted">({t(`currency.names.${curr.code}`)})</span>
                           </span>
                           {curr.code === selectedCurrency.code && (
                             <Check className="h-3.5 w-3.5 text-brand-blue shrink-0" />
@@ -277,7 +291,7 @@ export function LanguageCurrencyDropdown() {
                         </button>
                       ))
                     ) : (
-                      <div className="p-2 text-center text-xs text-ink-muted">No currency found</div>
+                      <div className="p-2 text-center text-xs text-ink-muted">{t("currency.noResults")}</div>
                     )}
                   </div>
                 </div>
@@ -289,7 +303,7 @@ export function LanguageCurrencyDropdown() {
 
           {/* Footer Actions */}
           <div className="flex items-center justify-between px-3 py-1 text-xs">
-            <span className="text-[11px] text-ink-muted">Auto-saves preferences</span>
+            <span className="text-[11px] text-ink-muted">{t("regional.autoSavesPreferences")}</span>
             <button
               type="button"
               onClick={() => {
@@ -297,9 +311,9 @@ export function LanguageCurrencyDropdown() {
                 setIsLangOpen(false);
                 setIsCurrOpen(false);
               }}
-              className="rounded-lg bg-brand-blue px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-brand-blue-dark transition-all active:scale-95"
+              className="sf-btn-soft rounded-lg bg-brand-blue px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-brand-blue-dark transition-all active:scale-95"
             >
-              Done
+              {t("common.done")}
             </button>
           </div>
         </div>

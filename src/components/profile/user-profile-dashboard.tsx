@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
 import { getApi } from "@/shared/api";
+import { ApiError } from "@/shared/api/http-api";
+import { resetFollowStore, setFollowed } from "@/features/engagement/follow-store";
 import type { BuyerProfile } from "@/entities/user";
 import type { Product } from "@/entities/product";
 import type { Manufacturer } from "@/entities/manufacturer";
-import type { MembershipTier, ProfileFormData, ProfileRfq, ProfileTab } from "./profile-types";
+import type { Category } from "@/entities/category";
+import type { RfqItem } from "@/entities/rfq";
+import type { OrderRequest } from "@/entities/order";
+import type { FeedItem } from "@/shared/api/contracts";
+import type { MembershipTier, ProfileFormData, ProfileTab } from "./profile-types";
 import { ProfileHero } from "./profile-hero";
 import { ProfileTabNav } from "./profile-tab-nav";
 import { ProfileAside } from "./profile-aside";
@@ -17,120 +23,150 @@ import { ProfileSavedPanel } from "./profile-saved-panel";
 import { ProfileFollowingPanel } from "./profile-following-panel";
 import { ProfileMembershipPanel } from "./profile-membership-panel";
 import { useBuyerPlan } from "@/features/subscription";
+import { useTranslations } from "next-intl";
 
 type Props = {
   user: BuyerProfile;
-  initialProducts?: Product[];
-  initialManufacturers?: Manufacturer[];
+  initialSavedProducts: Product[];
+  initialSavedSeeks: FeedItem[];
+  initialFollowing: Manufacturer[];
+  initialRfqs: RfqItem[];
+  /** The buyer's direct orders: listed and counted under "My RFQs & Orders" with the RFQs. */
+  initialOrders?: OrderRequest[];
+  categories: Category[];
 };
+
+const TABS: ProfileTab[] = ["details", "rfqs", "saved", "following", "premium"];
 
 export function UserProfileDashboard({
   user,
-  initialProducts = [],
-  initialManufacturers = [],
+  initialSavedProducts,
+  initialSavedSeeks,
+  initialFollowing,
+  initialRfqs,
+  initialOrders = [],
+  categories,
 }: Props) {
+  const t = useTranslations();
   const router = useRouter();
-  const { pricing, upgradeTier } = useBuyerPlan();
-  const [activeTab, setActiveTab] = useState<ProfileTab>("details");
+  const searchParams = useSearchParams();
+  const { tier, upgradeTier } = useBuyerPlan();
+  const requestedTab = searchParams.get("tab") as ProfileTab | null;
+  const [activeTab, setActiveTab] = useState<ProfileTab>(
+    requestedTab && TABS.includes(requestedTab) ? requestedTab : "details"
+  );
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<ProfileFormData>({
-    name: user.name || "Global Sourcing Lead",
-    email: (user as { email?: string }).email || "buyer@seekfactory.com",
-    companyName: user.companyName || "Apex Industrial Solutions",
-    industry: user.industry || "Precision Engineering & Machinery",
-    country: user.country || "India",
-    phone: "+91 98765 43210",
-    taxId: "GSTIN29ABCDE1234F1Z5",
-    address: "Plot 42, Peenya Industrial Area, Phase 2, Bengaluru, Karnataka 560058",
+    name: user.name,
+    email: user.email || "",
+    companyName: user.companyName,
+    industry: user.industry,
+    country: user.country,
+    phone: user.phone || "",
+    taxId: user.taxId || "",
+    address: user.address || "",
   });
 
-  const [savedProducts, setSavedProducts] = useState<Product[]>(() => {
-    return initialProducts.slice(0, 4);
-  });
+  const [savedProducts, setSavedProducts] = useState(initialSavedProducts);
+  const [savedSeeks, setSavedSeeks] = useState(initialSavedSeeks);
+  const [followedSuppliers, setFollowedSuppliers] = useState(initialFollowing);
+  const [rfqs, setRfqs] = useState(initialRfqs);
 
-  const [followedSuppliers, setFollowedSuppliers] = useState<Manufacturer[]>(() => {
-    return initialManufacturers.slice(0, 3);
-  });
+  const currentTier: MembershipTier = tier;
 
-  const [currentTier, setCurrentTier] = useState<MembershipTier>("pro");
+  const toast = useToast();
 
-  const [rfqs] = useState<ProfileRfq[]>([
-    {
-      id: "SF-RFQ-9482",
-      title: "5-Axis CNC Precision Aluminum Housings",
-      category: "CNC Machining",
-      targetQty: "500 Pieces",
-      targetPrice: "₹1,450 / pc",
-      status: "3 Factory Quotes Received",
-      statusColor: "text-emerald-700 bg-emerald-50 border-emerald-200",
-      date: "Yesterday",
-    },
-    {
-      id: "SF-RFQ-8910",
-      title: "Closed Die Forged Automotive Drive Shafts",
-      category: "Forging & Casting",
-      targetQty: "250 Pieces",
-      targetPrice: "₹2,800 / pc",
-      status: "In Tooling & Sample Run",
-      statusColor: "text-blue-700 bg-blue-50 border-blue-200",
-      date: "3 days ago",
-    },
-    {
-      id: "SF-RFQ-7241",
-      title: "Multi-Cavity Precision Injection Tooling Mold",
-      category: "Molds & Tooling",
-      targetQty: "1 Set",
-      targetPrice: "₹1,80,000 / set",
-      status: "Open for Verified Bids",
-      statusColor: "text-amber-700 bg-amber-50 border-amber-200",
-      date: "1 week ago",
-    },
-  ]);
+  const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
-
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      showToast("Company profile & contact preferences updated successfully!");
-    }, 600);
-  };
-
-  const handleRemoveSaved = (productId: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    setSavedProducts((prev) => prev.filter((p) => p.id !== productId));
-    showToast("Product removed from saved wishlist");
-  };
-
-  const handleToggleFollow = (mId: string) => {
-    setFollowedSuppliers((prev) => prev.filter((m) => m.id !== mId));
-    showToast("Manufacturer removed from following");
-  };
-
-  const handleUpgradeTier = (tier: MembershipTier) => {
-    setCurrentTier(tier);
-    upgradeTier(tier === "pro" ? "pro" : tier === "enterprise" ? "enterprise" : "free");
-    if (tier === "pro") {
-      showToast(`Membership successfully updated to PRO Tier (${pricing.proPriceFormatted} / ${pricing.proPriceSub})!`);
-    } else if (tier === "enterprise") {
-      showToast(`Membership successfully updated to ENTERPRISE Tier (${pricing.enterprisePrice})!`);
-    } else {
-      showToast("Membership updated to Free Tier.");
+    if (!formData.name.trim()) {
+      toast.error(t("profile.dashboard.nameIsRequired"));
+      return;
     }
+    if (!formData.companyName.trim()) {
+      toast.error(t("profile.dashboard.companyNameIsRequired"));
+      return;
+    }
+    setIsSaving(true);
+    const phone = formData.phone.trim();
+    try {
+      await getApi().session.updateProfile({
+        name: formData.name,
+        companyName: formData.companyName,
+        industry: formData.industry,
+        country: formData.country,
+        // Phone is unique per account: an empty string would collide with every other account without one
+        phone: phone || undefined,
+        taxId: formData.taxId,
+        address: formData.address,
+      });
+      toast.success(t("profile.dashboard.companyProfileContactDetailsSaved"));
+      router.refresh();
+    } catch (err) {
+      const phoneTaken = err instanceof ApiError && err.status === 409 && phone !== (user.phone ?? "");
+      toast.error(phoneTaken ? t("profile.dashboard.phoneAlreadyUsed") : errorText(err, t("profile.dashboard.couldNotSaveYourProfile")));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRemoveSaved = async (productId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    const previous = savedProducts;
+    setSavedProducts((prev) => prev.filter((p) => p.id !== productId));
+    try {
+      await getApi().products.toggleSave(productId);
+      toast.success(t("profile.dashboard.productRemovedFromSaved"));
+    } catch (err) {
+      setSavedProducts(previous);
+      toast.error(errorText(err, t("profile.dashboard.couldNotRemoveTheProduct")));
+    }
+  };
+
+  const handleRemoveSeek = async (reelId: string) => {
+    const previous = savedSeeks;
+    setSavedSeeks((prev) => prev.filter((item) => item.reel.id !== reelId));
+    try {
+      await getApi().feed.saveReel(reelId);
+      toast.success(t("profile.dashboard.seekRemovedFromSaved"));
+    } catch (err) {
+      setSavedSeeks(previous);
+      toast.error(errorText(err, t("profile.dashboard.couldNotRemoveTheSeek")));
+    }
+  };
+
+  const handleToggleFollow = async (mId: string) => {
+    const previous = followedSuppliers;
+    setFollowedSuppliers((prev) => prev.filter((m) => m.id !== mId));
+    try {
+      const res = await getApi().manufacturers.toggleFollow(mId);
+      setFollowed(mId, res.following);
+      toast.success(t("profile.dashboard.manufacturerRemovedFromFollowing"));
+    } catch (err) {
+      setFollowedSuppliers(previous);
+      toast.error(errorText(err, t("profile.dashboard.couldNotUnfollow")));
+    }
+  };
+
+  const handleUpgradeTier = async (next: MembershipTier) => {
+    const result = await upgradeTier(next);
+    if (!result.ok) {
+      if (!result.redirected) toast.error(result.message);
+      return;
+    }
+    toast.success(
+      next === "free" ? t("profile.dashboard.membershipChangedToTheFree") : t("profile.dashboard.membershipChangedToThePlan", { next: next === "pro" ? t("profile.dashboard.pro") : t("profile.dashboard.enterprise") })
+    );
   };
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await getApi().session.logout();
+      await getApi().session.logout(user.role);
+      resetFollowStore();
       router.push("/");
       router.refresh();
     } catch {
@@ -139,6 +175,7 @@ export function UserProfileDashboard({
   };
 
   const openPremium = () => setActiveTab("premium");
+  const savedCount = savedProducts.length + savedSeeks.length;
 
   return (
     <div className="relative space-y-5">
@@ -152,13 +189,6 @@ export function UserProfileDashboard({
         }}
       />
 
-      {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 rounded-full border border-white/60 bg-ink/95 text-white px-4 py-2.5 text-xs font-semibold flex items-center gap-2 shadow-glass backdrop-blur-md glass-fade-in">
-          <Check className="h-4 w-4 text-emerald-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start">
         <div className="space-y-4 min-w-0">
           <ProfileHero
@@ -166,7 +196,7 @@ export function UserProfileDashboard({
             formData={formData}
             currentTier={currentTier}
             rfqCount={rfqs.length}
-            savedCount={savedProducts.length}
+            savedCount={savedCount}
             followingCount={followedSuppliers.length}
             isLoggingOut={isLoggingOut}
             onOpenPremium={openPremium}
@@ -176,8 +206,8 @@ export function UserProfileDashboard({
           <ProfileTabNav
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            rfqCount={rfqs.length}
-            savedCount={savedProducts.length}
+            rfqCount={rfqs.length + initialOrders.length}
+            savedCount={savedCount}
             followingCount={followedSuppliers.length}
           />
 
@@ -187,13 +217,29 @@ export function UserProfileDashboard({
               setFormData={setFormData}
               isSaving={isSaving}
               onSave={handleSaveProfile}
+              emailVerified={user.emailVerified}
             />
           )}
 
-          {activeTab === "rfqs" && <ProfileRfqsPanel rfqs={rfqs} />}
+          {activeTab === "rfqs" && (
+            <ProfileRfqsPanel
+              user={user}
+              rfqs={rfqs}
+              orders={initialOrders}
+              categories={categories}
+              focusRfqId={searchParams.get("rfq") ?? undefined}
+              onChange={(updated) => setRfqs((prev) => prev.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)))}
+              onToast={toast.success}
+            />
+          )}
 
           {activeTab === "saved" && (
-            <ProfileSavedPanel savedProducts={savedProducts} onRemoveSaved={handleRemoveSaved} />
+            <ProfileSavedPanel
+              savedProducts={savedProducts}
+              savedSeeks={savedSeeks}
+              onRemoveSaved={handleRemoveSaved}
+              onRemoveSeek={handleRemoveSeek}
+            />
           )}
 
           {activeTab === "following" && (

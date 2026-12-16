@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Crown, FileText, LogOut, MapPin, ShieldCheck, Sparkles } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Crown, FileText, LogOut, MapPin, ShieldCheck, Sparkles, ChevronLeft } from "lucide-react";
+import { ProfileAvatarEditor } from "./profile-avatar-editor";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { cn } from "@/shared/lib/cn";
 import type { BuyerProfile } from "@/entities/user";
 import type { MembershipTier, ProfileFormData } from "./profile-types";
+import { useTranslations } from "next-intl";
 
 type Props = {
   user: BuyerProfile;
@@ -21,9 +22,9 @@ type Props = {
 };
 
 function tierLabel(tier: MembershipTier) {
-  if (tier === "enterprise") return "Enterprise VIP";
-  if (tier === "pro") return "Pro Buyer Member";
-  return "Standard Buyer";
+  if (tier === "enterprise") return "profile.hero.tier.enterprise";
+  if (tier === "pro") return "profile.hero.tier.pro";
+  return "profile.hero.tier.standard";
 }
 
 export function ProfileHero({
@@ -37,6 +38,7 @@ export function ProfileHero({
   onOpenPremium,
   onLogout,
 }: Props) {
+  const t = useTranslations();
   return (
     <section className="glass-panel-liquid glass-fade-in overflow-hidden">
       {/* Cover banner */}
@@ -50,25 +52,34 @@ export function ProfileHero({
           }}
         />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/80 to-transparent" />
-        <div className="absolute right-4 top-4 hidden sm:flex items-center gap-1.5 rounded-full glass-liquid-item px-3 py-1 text-[11px] font-semibold text-brand-blue">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Trade Assurance Buyer
+
+        <div className="absolute right-4 top-4 hidden sm:flex items-center gap-2">
+          <Link
+            href="/"
+            className="sf-btn-nav flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-white bg-brand-orange hover:bg-[#d85b17] transition-all shadow-xs active:scale-95"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            {t("nav.home")}
+          </Link>
+
+          <div className="flex items-center gap-1.5 rounded-full glass-liquid-item px-3 py-1 text-[11px] font-semibold text-brand-blue border border-blue-200/50 bg-white/80 backdrop-blur-sm shadow-2xs">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand-blue" />
+            {t("profile.hero.tradeAssuranceBuyer")}
+          </div>
         </div>
+        
       </div>
 
       {/* Identity block */}
       <div className="relative px-4 sm:px-6 pb-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-3 sm:gap-4 min-w-0 -mt-10 sm:-mt-12">
-            <div className="relative shrink-0">
-              <Avatar
-                src={user.avatarUrl}
-                alt={formData.name}
-                size={104}
-                className="ring-4 ring-white shadow-glass object-cover"
-              />
-              <span className="absolute bottom-1.5 right-1.5 h-4 w-4 rounded-full bg-emerald-500 ring-2 ring-white" />
-            </div>
+            <ProfileAvatarEditor
+              avatarUrl={user.avatarUrl}
+              name={formData.name}
+              size={104}
+              className="ring-4 ring-white shadow-glass object-cover"
+            />
 
             <div className="min-w-0 pb-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -87,22 +98,26 @@ export function ProfileHero({
                   )}
                 >
                   <Sparkles className="h-3 w-3" />
-                  {tierLabel(currentTier)}
+                  {t(tierLabel(currentTier))}
                 </span>
               </div>
 
               <p className="text-xs sm:text-sm text-ink-muted font-medium truncate">
-                {formData.companyName} · {formData.industry}
+                {[formData.companyName, formData.industry].filter(Boolean).join(" · ")}
               </p>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-faint">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {formData.country}
-                </span>
-                <span>·</span>
-                <span>Member since 2024</span>
-                <span>·</span>
-                <span className="text-emerald-600 font-semibold">Verified Trade Assurance</span>
+                {formData.country && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    {formData.country}
+                  </span>
+                )}
+                {user.memberSince && (
+                  <>
+                    {formData.country && <span>·</span>}
+                    <span>{t("profile.hero.memberSince")} {new Date(user.memberSince).getFullYear()}</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -111,27 +126,27 @@ export function ProfileHero({
           <div className="flex flex-wrap items-center gap-2 shrink-0 pb-1">
             <Link
               href="/rfq/new"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-blue px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-blue-dark transition active:scale-[0.98]"
+              className="sf-btn-commit inline-flex items-center gap-1.5 rounded-full bg-brand-blue px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-blue-dark transition active:scale-[0.98]"
             >
               <FileText className="h-3.5 w-3.5" />
-              Post RFQ
+              {t("nav.postRfq")}
             </Link>
             <button
               type="button"
               onClick={onOpenPremium}
-              className="glass-liquid-item inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-brand-orange"
+              className="sf-btn-nav glass-liquid-item inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-brand-orange"
             >
               <Crown className="h-3.5 w-3.5" />
-              Membership
+              {t("profile.hero.membership")}
             </button>
             <button
               type="button"
               disabled={isLoggingOut}
               onClick={onLogout}
-              className="glass-liquid-item inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-ink-muted hover:text-red-600 disabled:opacity-50"
+              className="sf-btn-danger glass-liquid-item inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-ink-muted hover:text-red-600 disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" />
-              {isLoggingOut ? "Signing out…" : "Sign out"}
+              {isLoggingOut ? t("userMenu.signingOut") : t("userMenu.signOut")}
             </button>
           </div>
         </div>
@@ -139,20 +154,20 @@ export function ProfileHero({
         {/* Stat chips */}
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="glass-liquid-item px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">Active RFQs</p>
-            <p className="mt-0.5 text-sm font-extrabold text-ink">{rfqCount} Requests</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{t("profile.hero.activeRfqs")}</p>
+            <p className="mt-0.5 text-sm font-extrabold text-ink">{rfqCount} {t("profile.hero.requests")}</p>
           </div>
           <div className="glass-liquid-item px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">Saved Wishlist</p>
-            <p className="mt-0.5 text-sm font-extrabold text-ink">{savedCount} Products</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{t("profile.hero.savedWishlist")}</p>
+            <p className="mt-0.5 text-sm font-extrabold text-ink">{savedCount} {savedCount === 1 ? t("profile.hero.item") : t("profile.hero.items")}</p>
           </div>
           <div className="glass-liquid-item px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">Following Plants</p>
-            <p className="mt-0.5 text-sm font-extrabold text-ink">{followingCount} Factories</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{t("profile.hero.followingPlants")}</p>
+            <p className="mt-0.5 text-sm font-extrabold text-ink">{followingCount} {t("profile.hero.factories")}</p>
           </div>
           <div className="glass-liquid-item px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">Escrow</p>
-            <p className="mt-0.5 text-sm font-extrabold text-emerald-600">100% Active</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{t("profile.hero.escrow")}</p>
+            <p className="mt-0.5 text-sm font-extrabold text-ink-faint">{t("profile.hero.n100Active")}</p>
           </div>
         </div>
       </div>

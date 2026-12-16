@@ -1,5 +1,6 @@
 "use client";
 
+import { SupplierName } from "@/features/subscription";
 import React, {
   useEffect,
   useRef,
@@ -31,12 +32,19 @@ import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CommentsModalLazy } from "@/components/reels/comments-modal-lazy";
 import { useReelPopup } from "@/components/reels/use-reel-popup";
 import type { FeedItem } from "@/shared/api/contracts";
+import { useReelImpression } from "@/hooks/use-reel-impression";
+import { useStreamingSource } from "@/hooks/use-streaming-source";
+import { useFollow, useReelEngagement } from "@/features/engagement/use-engagement";
+import { useTranslations } from "next-intl";
+import { createWheelStepper } from "@/hooks/wheel-stepper";
+import { mediaThumb } from "@/shared/api/http-api";
 
 interface Props {
   items: FeedItem[];
 }
 
 export function ReelPopupModal({ items }: Props) {
+  const t = useTranslations();
   const { state, close, goNext, goPrev } = useReelPopup();
   const { isOpen, currentIndex } = state;
 
@@ -47,6 +55,8 @@ export function ReelPopupModal({ items }: Props) {
 
   // Per-reel video state – reset when index changes
   const videoRef = useRef<HTMLVideoElement>(null);
+  const trackImpression = useReelImpression(reel?.id);
+  const videoSrc = useStreamingSource(videoRef, { hlsUrl: reel?.hlsUrl, videoUrl: reel?.videoUrl, attached: isOpen });
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -55,11 +65,9 @@ export function ReelPopupModal({ items }: Props) {
   const [isScrubbing, setIsScrubbing] = useState(false);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
-  // Engagement state (per reel key)
-  const [liked, setLiked] = useState(false);
-  const [reposted, setReposted] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
+  // Engagement state comes from the backend for the seek being shown
+  const { liked, likes, saved, shares, shared, toggleLike, toggleSave, share } = useReelEngagement(reel);
+  const { following, toggleFollow } = useFollow(manufacturer?.id, item?.followingManufacturer, manufacturer?.followerCount);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [commentCount, setCommentCount] = useState(0);
 
@@ -70,10 +78,6 @@ export function ReelPopupModal({ items }: Props) {
     setCurrentTime(0);
     setDuration(0);
     setIsBuffering(false);
-    setLiked(false);
-    setReposted(false);
-    setSaved(false);
-    setFollowing(false);
     setIsCommentsOpen(false);
     setCommentCount(reel?.comments ?? 0);
 
@@ -121,6 +125,25 @@ export function ReelPopupModal({ items }: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, currentIndex]);
+
+  // Controlled single-seek mouse wheel and trackpad navigation inside the popup modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const stepper = createWheelStepper((direction) => (direction > 0 ? goNext() : goPrev()));
+
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-prevent-seek-wheel]") || target.closest(".overflow-y-auto")) return;
+      e.preventDefault();
+      stepper.handle(e.deltaY);
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      stepper.dispose();
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [isOpen, goNext, goPrev]);
 
   const handleTogglePlay = useCallback(() => {
     const vid = videoRef.current;
@@ -178,8 +201,6 @@ export function ReelPopupModal({ items }: Props) {
 
   const totalDuration = duration > 0 ? duration : 1;
   const progressPercent = Math.min(100, Math.max(0, (currentTime / totalDuration) * 100));
-  const displayLikes = liked ? reel.likes + 1 : reel.likes;
-  const displayReposts = reposted ? reel.shares + 1 : reel.shares;
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === items.length - 1;
 
@@ -191,7 +212,7 @@ export function ReelPopupModal({ items }: Props) {
         onClick={close}
         aria-modal="true"
         role="dialog"
-        aria-label="Reel popup"
+        aria-label={t("seek.popup.reelPopup")}
       >
         {/* ── Card ── */}
         <div
@@ -207,13 +228,14 @@ export function ReelPopupModal({ items }: Props) {
               <video
                 key={reel.id}
                 ref={videoRef}
-                src={reel.videoUrl}
-                poster={reel.posterUrl}
+                src={videoSrc}
+                poster={mediaThumb(reel.posterUrl, 1280)}
                 loop
                 playsInline
                 muted={isMuted}
-                preload="auto"
-                onTimeUpdate={() => {
+                preload="none"
+                onTimeUpdate={(e) => {
+                  trackImpression(e.currentTarget);
                   if (videoRef.current) setCurrentTime(videoRef.current.currentTime);
                 }}
                 onLoadedMetadata={() => {
@@ -225,8 +247,7 @@ export function ReelPopupModal({ items }: Props) {
               />
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={reel.posterUrl}
+              <img loading="lazy" decoding="async" src={mediaThumb(reel.posterUrl, 1280)}
                 alt={reel.title}
                 className="h-full w-full object-cover"
               />
@@ -260,7 +281,7 @@ export function ReelPopupModal({ items }: Props) {
                 type="button"
                 onClick={close}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition active:scale-95"
-                aria-label="Close popup"
+                aria-label={t("seek.popup.closePopup")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -271,7 +292,7 @@ export function ReelPopupModal({ items }: Props) {
                   type="button"
                   onClick={handleToggleMute}
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition active:scale-95"
-                  aria-label={isMuted ? "Unmute" : "Mute"}
+                  aria-label={isMuted ? t("common.unmute") : t("common.mute")}
                 >
                   {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 </button>
@@ -283,7 +304,7 @@ export function ReelPopupModal({ items }: Props) {
                     "flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition active:scale-95",
                     isFirst && "opacity-30 cursor-not-allowed"
                   )}
-                  aria-label="Previous reel"
+                  aria-label={t("seek.popup.previousReel")}
                 >
                   <ChevronUp className="h-4 w-4" />
                 </button>
@@ -329,7 +350,7 @@ export function ReelPopupModal({ items }: Props) {
                     type="button"
                     onClick={handleTogglePlay}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 transition active:scale-95"
-                    aria-label={isPlaying ? "Pause" : "Play"}
+                    aria-label={isPlaying ? t("common.pause") : t("common.play")}
                   >
                     {isPlaying ? (
                       <Pause className="h-4 w-4 fill-white" />
@@ -341,8 +362,8 @@ export function ReelPopupModal({ items }: Props) {
                   <button
                     type="button"
                     onClick={() => handleSeek(currentTime - 5)}
-                    className="flex h-8 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold hover:bg-white/20 transition active:scale-95"
-                    aria-label="Skip back 5s"
+                    className="sf-btn-soft flex h-8 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold hover:bg-white/20 transition active:scale-95"
+                    aria-label={t("seek.popup.skipBack5s")}
                   >
                     <RotateCcw className="h-3.5 w-3.5" /> -5s
                   </button>
@@ -350,8 +371,8 @@ export function ReelPopupModal({ items }: Props) {
                   <button
                     type="button"
                     onClick={() => handleSeek(currentTime + 5)}
-                    className="flex h-8 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold hover:bg-white/20 transition active:scale-95"
-                    aria-label="Skip forward 5s"
+                    className="sf-btn-soft flex h-8 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold hover:bg-white/20 transition active:scale-95"
+                    aria-label={t("seek.popup.skipForward5s")}
                   >
                     +5s <RotateCw className="h-3.5 w-3.5" />
                   </button>
@@ -373,20 +394,19 @@ export function ReelPopupModal({ items }: Props) {
           <div className="shrink-0 bg-white px-3.5 pt-3 pb-2 space-y-2.5">
             {/* Manufacturer row */}
             <div className="flex items-center justify-between gap-2">
-              <Link
-                href={productSlug ? `/products/${productSlug}` : `/manufacturers/${manufacturer.slug}`}
+              <Link prefetch={false}
+                href={`/manufacturers/${manufacturer.slug}`}
                 className="flex items-center gap-2.5 hover:opacity-80 transition min-w-0"
                 onClick={close}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={manufacturer.logoUrl}
+                <img src={mediaThumb(manufacturer.logoUrl, 160)}
                   alt=""
                   className="h-9 w-9 rounded-lg border border-neutral-200 object-cover flex-shrink-0"
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
-                    <p className="text-sm font-bold text-slate-900 truncate">{manufacturer.name}</p>
+                    <p className="text-sm font-bold text-slate-900 truncate"><SupplierName name={manufacturer.name} /></p>
                     {manufacturer.verified && <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" />}
                   </div>
                   <p className="text-[11px] text-slate-500">{manufacturer.country}</p>
@@ -396,31 +416,36 @@ export function ReelPopupModal({ items }: Props) {
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   type="button"
-                  onClick={() => setFollowing((v) => !v)}
+                  onClick={toggleFollow}
                   className={cn(
-                    "rounded-lg px-3 py-1 text-xs font-semibold transition border",
+                    "sf-btn-toggle rounded-lg px-3 py-1 text-xs font-semibold transition border",
                     following
                       ? "border-neutral-200 bg-neutral-100 text-neutral-700"
                       : "border-brand-blue/30 bg-blue-50 text-brand-blue hover:bg-brand-blue hover:text-white"
                   )}
                 >
-                  {following ? "Following" : "Follow"}
+                  {following ? t("common.following") : t("common.follow")}
                 </button>
                 <Link
                   href="/rfq/new"
                   onClick={close}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-brand-blue px-3 text-xs font-bold text-white hover:bg-brand-blue-dark transition active:scale-95"
+                  className="sf-btn-commit inline-flex h-7 items-center gap-1 rounded-lg bg-brand-blue px-3 text-xs font-bold text-white hover:bg-brand-blue-dark transition active:scale-95"
                 >
                   <Send className="h-3 w-3" />
-                  <span>Send RFQ</span>
+                  <span>{t("feed.sendRfq")}</span>
                 </Link>
               </div>
             </div>
 
             {/* Title & description */}
             <div>
-              <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">{reel.title}</h3>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">{reel.description}</p>
+              <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">
+                {productSlug ? (
+                  <Link prefetch={false} href={`/products/${productSlug}`} onClick={close} className="hover:underline">
+                    {reel.title}
+                  </Link>
+                ) : reel.title}
+              </h3>
             </div>
 
             {/* Engagement bar */}
@@ -429,7 +454,7 @@ export function ReelPopupModal({ items }: Props) {
               <button
                 type="button"
                 onClick={() => setIsCommentsOpen(true)}
-                className="flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-brand-blue hover:shadow-xs transition"
+                className="sf-btn-soft flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-brand-blue hover:shadow-xs transition"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span className="font-medium text-[11px]">{formatCount(commentCount)}</span>
@@ -438,27 +463,29 @@ export function ReelPopupModal({ items }: Props) {
               {/* Repost */}
               <button
                 type="button"
-                onClick={() => setReposted((v) => !v)}
+                onClick={share}
+                aria-label={t("seek.shareSeek")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-emerald-600 hover:shadow-xs transition",
-                  reposted && "text-emerald-600 bg-white shadow-xs"
+                  "sf-btn-soft flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-emerald-600 hover:shadow-xs transition",
+                  shared && "text-emerald-600 bg-white shadow-xs"
                 )}
               >
                 <Repeat2 className="h-3.5 w-3.5" />
-                <span className="font-medium text-[11px]">{formatCount(displayReposts)}</span>
+                <span className="font-medium text-[11px]">{formatCount(shares)}</span>
               </button>
               <span className="h-4 w-px bg-neutral-200" />
               {/* Like */}
               <button
                 type="button"
-                onClick={() => setLiked((v) => !v)}
+                onClick={toggleLike}
+                aria-label={liked ? t("seek.unlikeSeek") : t("seek.likeSeek")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-rose-600 hover:shadow-xs transition",
+                  "sf-btn-toggle flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-rose-600 hover:shadow-xs transition",
                   liked && "text-rose-600 bg-white shadow-xs"
                 )}
               >
                 <Heart className={cn("h-3.5 w-3.5", liked && "fill-rose-500")} />
-                <span className="font-medium text-[11px]">{formatCount(displayLikes)}</span>
+                <span className="font-medium text-[11px]">{formatCount(likes)}</span>
               </button>
               <span className="h-4 w-px bg-neutral-200" />
               {/* Views */}
@@ -470,14 +497,15 @@ export function ReelPopupModal({ items }: Props) {
               {/* Save */}
               <button
                 type="button"
-                onClick={() => setSaved((v) => !v)}
+                onClick={toggleSave}
+                aria-label={saved ? t("seek.removeFromSaved") : t("seek.saveSeek")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-brand-blue hover:shadow-xs transition",
+                  "sf-btn-toggle flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:bg-white hover:text-brand-blue hover:shadow-xs transition",
                   saved && "text-brand-blue bg-white shadow-xs"
                 )}
               >
                 <Bookmark className={cn("h-3.5 w-3.5", saved && "fill-brand-blue")} />
-                <span className="font-medium text-[11px]">{saved ? "Saved" : "Save"}</span>
+                <span className="font-medium text-[11px]">{saved ? t("common.saved") : t("common.save")}</span>
               </button>
             </div>
 
@@ -487,15 +515,15 @@ export function ReelPopupModal({ items }: Props) {
               onClick={goNext}
               disabled={isLast}
               className={cn(
-                "w-full flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition",
+                "sf-btn-nav w-full flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition",
                 isLast
                   ? "bg-neutral-100 text-neutral-400 cursor-not-allowed"
                   : "bg-slate-900 text-white hover:bg-slate-700 active:scale-95"
               )}
-              aria-label="Next reel"
+              aria-label={t("seek.popup.nextReel")}
             >
               <ChevronDown className="h-4 w-4" />
-              {isLast ? "No more seeks" : "Next Seek  ↓"}
+              {isLast ? t("seek.popup.noMoreSeeks") : t("seek.popup.nextSeek")}
             </button>
           </div>
         </div>
@@ -514,3 +542,4 @@ export function ReelPopupModal({ items }: Props) {
     </>
   );
 }
+

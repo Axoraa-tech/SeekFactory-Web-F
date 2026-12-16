@@ -11,12 +11,17 @@ import {
   ShieldCheck,
   Building2,
   ExternalLink,
-  Check,
   Inbox,
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import type { AppNotification } from "@/entities/notification";
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
+import { getApi } from "@/shared/api";
+import { formatRelativeTime } from "@/shared/lib/format";
+import { useLocale } from "next-intl";
+import { notificationHref } from "@/features/notifications/notification-links";
+import { useToast } from "@/components/ui/toast";
+import { refreshUnreadCounts } from "@/features/inbox/unread-store";
 
 type Props = {
   initialNotifications: AppNotification[];
@@ -25,86 +30,92 @@ type Props = {
 type NotificationCategory = "all" | "unread" | "quotes" | "system";
 
 export function InteractiveNotificationsCenter({ initialNotifications }: Props) {
+  const locale = useLocale();
   const { t } = useRegionalSettings();
   const [notifications, setNotifications] = useState<AppNotification[]>(initialNotifications);
   const [activeTab, setActiveTab] = useState<NotificationCategory>("all");
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toast = useToast();
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2400);
+  /** Optimistic update that is rolled back if the backend call fails. */
+  const optimistic = async (next: AppNotification[], request: () => Promise<unknown>, success?: string) => {
+    const previous = notifications;
+    setNotifications(next);
+    try {
+      await request();
+      if (success) toast.success(success);
+    } catch (err) {
+      setNotifications(previous);
+      toast.error(err instanceof Error ? err.message : t("notificationsCenter.couldNotUpdateNotifications"));
+    } finally {
+      // Navbar, menu and tab-bar badges follow the change
+      void refreshUnreadCounts();
+    }
   };
 
-  const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    showToast("All notifications marked as read");
-  };
+  const handleMarkAllRead = () =>
+    optimistic(
+      notifications.map((n) => ({ ...n, read: true })),
+      () => getApi().notifications.markAllAsRead(),
+      t("notificationsCenter.allNotificationsMarkedAsRead"),
+    );
 
-  const handleClearAll = () => {
-    setNotifications([]);
-    showToast("All notifications cleared");
-  };
+  const handleClearAll = () =>
+    optimistic(
+      [],
+      () => Promise.all(notifications.map((n) => getApi().notifications.deleteNotification(n.id))),
+      t("notificationsCenter.allNotificationsCleared"),
+    );
 
   const handleToggleRead = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
+    const target = notifications.find((n) => n.id === id);
+    if (!target || target.read) return; // there is no "mark unread" on the server
+    void optimistic(
+      notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+      () => getApi().notifications.markAsRead(id),
     );
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    showToast("Notification removed");
+    void optimistic(
+      notifications.filter((n) => n.id !== id),
+      () => getApi().notifications.deleteNotification(id),
+      t("notificationsCenter.notificationRemoved"),
+    );
   };
 
-  // Filter based on tab
+  // Filter based on tab, using the notification type the backend assigns
   const filteredNotifications = notifications.filter((n) => {
     if (activeTab === "unread") return !n.read;
-    if (activeTab === "quotes") return n.title.toLowerCase().includes("quote") || n.title.toLowerCase().includes("rfq") || n.body.toLowerCase().includes("sample") || n.body.toLowerCase().includes("shaft");
-    if (activeTab === "system") return n.title.toLowerCase().includes("system") || n.title.toLowerCase().includes("security") || n.title.toLowerCase().includes("welcome") || n.title.toLowerCase().includes("profile");
+    if (activeTab === "quotes") return n.type === "quote" || n.type === "rfq" || n.type === "order";
+    if (activeTab === "system") return n.type === "system" || n.type === "follow";
     return true;
   });
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const getNotificationIcon = (title: string) => {
-    const t = title.toLowerCase();
-    if (t.includes("quote") || t.includes("rfq") || t.includes("sample")) {
+  const getNotificationIcon = (n: AppNotification) => {
+    if (n.type === "quote" || n.type === "rfq" || n.type === "order") {
       return <FileSpreadsheet className="h-4 w-4 text-brand-orange" />;
     }
-    if (t.includes("message") || t.includes("chat")) {
-      return <MessageSquare className="h-4 w-4 text-brand-blue" />;
+    if (n.type === "message") {
+      return <MessageSquare className="h-4 w-4 text-brand-orange" />;
     }
-    if (t.includes("verified") || t.includes("factory")) {
-      return <Building2 className="h-4 w-4 text-emerald-600" />;
+    if (n.type === "follow") {
+      return <Building2 className="h-4 w-4 text-brand-orange" />;
     }
     return <ShieldCheck className="h-4 w-4 text-purple-600" />;
-  };
-
-  const getActionLink = (title: string, body: string) => {
-    const t = `${title} ${body}`.toLowerCase();
-    if (t.includes("quote") || t.includes("rfq")) return "/rfq/new";
-    if (t.includes("message") || t.includes("chat") || t.includes("shafts") || t.includes("sample")) return "/messages";
-    if (t.includes("factory") || t.includes("manufacturer")) return "/explore";
-    return "/profile";
   };
 
   return (
     <div className="space-y-4">
       {/* Toast notification banner */}
-      {toastMessage && (
-        <div className="rounded-xl bg-slate-900 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2">
-          <span>{toastMessage}</span>
-          <Check className="h-3.5 w-3.5 text-emerald-400" />
-        </div>
-      )}
-
       {/* Header with Title & Batch Controls */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <Bell className="h-5 w-5 text-brand-blue" />
+            <Bell className="h-5 w-5 text-brand-orange" />
             <span>{t("notifications.title", "Notifications Center")}</span>
             {unreadCount > 0 && (
               <span className="rounded-full bg-brand-orange px-2.5 py-0.5 text-xs font-bold text-white">
@@ -113,7 +124,7 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
             )}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time updates on manufacturer quotations, RFQ responses, and factory audit verifications
+            {t("notificationsCenter.realTimeUpdatesOnManufacturer")}
           </p>
         </div>
 
@@ -123,9 +134,9 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
             <button
               type="button"
               onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:border-brand-blue/30 hover:text-brand-blue transition-all active:scale-95 shadow-2xs"
+              className="sf-btn-toggle inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:border-brand-orange/40 hover:text-brand-orange transition-all active:scale-95 shadow-2xs"
             >
-              <CheckCheck className="h-3.5 w-3.5 text-brand-blue" />
+              <CheckCheck className="h-3.5 w-3.5 text-brand-orange" />
               <span>{t("notifications.markAllAsRead", "Mark all read")}</span>
             </button>
           )}
@@ -134,10 +145,10 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
             <button
               type="button"
               onClick={handleClearAll}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-all active:scale-95 shadow-2xs"
+              className="sf-btn-danger inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-all active:scale-95 shadow-2xs"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear all</span>
+              <span>{t("notificationsCenter.clearAll")}</span>
             </button>
           )}
         </div>
@@ -149,14 +160,21 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
           type="button"
           onClick={() => setActiveTab("all")}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
+            "sf-btn-toggle inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
             activeTab === "all"
-              ? "border-brand-blue text-brand-blue"
+              ? "border-brand-orange text-brand-orange"
               : "border-transparent text-slate-500 hover:text-slate-800"
           )}
         >
           <span>{t("notifications.all", "All")}</span>
-          <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] text-slate-600 font-semibold">
+          <span
+            className={cn(
+              "rounded-full px-1.5 py-0.2 text-[10px] font-semibold transition-colors",
+              activeTab === "all"
+                ? "bg-brand-orange-soft text-brand-orange"
+                : "bg-slate-100 text-slate-600"
+            )}
+          >
             {notifications.length}
           </span>
         </button>
@@ -165,9 +183,9 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
           type="button"
           onClick={() => setActiveTab("unread")}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
+            "sf-btn-toggle inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
             activeTab === "unread"
-              ? "border-brand-blue text-brand-blue"
+              ? "border-brand-orange text-brand-orange"
               : "border-transparent text-slate-500 hover:text-slate-800"
           )}
         >
@@ -183,26 +201,26 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
           type="button"
           onClick={() => setActiveTab("quotes")}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
+            "sf-btn-toggle inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
             activeTab === "quotes"
-              ? "border-brand-blue text-brand-blue"
+              ? "border-brand-orange text-brand-orange"
               : "border-transparent text-slate-500 hover:text-slate-800"
           )}
         >
-          <span>Quotations & RFQs</span>
+          <span>{t("notificationsCenter.quotesRfqsOrders")}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("system")}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
+            "sf-btn-toggle inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold border-b-2 transition-all",
             activeTab === "system"
-              ? "border-brand-blue text-brand-blue"
+              ? "border-brand-orange text-brand-orange"
               : "border-transparent text-slate-500 hover:text-slate-800"
           )}
         >
-          <span>System & Security</span>
+          <span>{t("notificationsCenter.systemSecurity")}</span>
         </button>
       </div>
 
@@ -214,16 +232,16 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
               <Inbox className="h-6 w-6" />
             </div>
             <div>
-              <p className="font-bold text-sm text-slate-800">No notifications in this view</p>
+              <p className="font-bold text-sm text-slate-800">{t("notificationsCenter.noNotificationsInThisView")}</p>
               <p className="text-xs text-slate-500 mt-0.5">
-                {activeTab === "unread" ? "You have caught up with all updates!" : "You will receive updates here as manufacturers reply to RFQs."}
+                {activeTab === "unread" ? t("notificationsCenter.youHaveCaughtUpWith") : t("notificationsCenter.youWillReceiveUpdatesHere")}
               </p>
             </div>
           </div>
         ) : (
           filteredNotifications.map((item) => {
             const isUnread = !item.read;
-            const actionHref = getActionLink(item.title, item.body);
+            const actionHref = notificationHref(item);
 
             return (
               <div
@@ -231,7 +249,7 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
                 className={cn(
                   "group relative rounded-2xl border p-4 transition-all shadow-2xs flex items-start gap-3.5",
                   isUnread
-                    ? "bg-blue-50/40 border-blue-200/80 hover:bg-blue-50/70"
+                    ? "bg-brand-orange-soft/30 border-orange-200/80 hover:bg-brand-orange-soft/50"
                     : "bg-white border-slate-200/80 hover:border-slate-300"
                 )}
               >
@@ -239,10 +257,10 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
                 <div
                   className={cn(
                     "h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs mt-0.5",
-                    isUnread ? "bg-white border-blue-200" : "bg-slate-50 border-slate-200"
+                    isUnread ? "bg-white border-orange-200" : "bg-slate-50 border-slate-200"
                   )}
                 >
-                  {getNotificationIcon(item.title)}
+                  {getNotificationIcon(item)}
                 </div>
 
                 {/* Content */}
@@ -253,10 +271,10 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
                         {item.title}
                       </h3>
                       {isUnread && (
-                        <span className="h-2 w-2 rounded-full bg-brand-blue shrink-0" />
+                        <span className="h-2 w-2 rounded-full bg-brand-orange shrink-0" />
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-400 shrink-0 font-medium">{item.createdAt}</span>
+                    <span className="text-[10px] text-slate-400 shrink-0 font-medium">{formatRelativeTime(item.createdAt, locale)}</span>
                   </div>
 
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.body}</p>
@@ -264,27 +282,41 @@ export function InteractiveNotificationsCenter({ initialNotifications }: Props) 
                   <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                     <Link
                       href={actionHref}
-                      className="inline-flex items-center gap-1 font-bold text-brand-blue hover:underline text-[11px]"
+                      onClick={() => {
+                        // Opening what the notification is about reads it
+                        if (!isUnread) return;
+                        setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
+                        void getApi()
+                          .notifications.markAsRead(item.id)
+                          .catch(() => {})
+                          .finally(() => void refreshUnreadCounts());
+                      }}
+                      className="inline-flex items-center gap-1 font-bold text-brand-orange hover:text-[#d85b17] hover:underline text-[11px]"
                     >
-                      <span>Take Action / View Details</span>
+                      <span>{t("notificationsCenter.takeActionViewDetails")}</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => handleToggleRead(item.id, e)}
-                        className="text-[11px] font-semibold text-slate-500 hover:text-brand-blue"
-                      >
-                        {isUnread ? "Mark as read" : "Mark as unread"}
-                      </button>
-                      <span>•</span>
+                      {/* The server has no "mark unread", so read items only offer Delete */}
+                      {isUnread && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleRead(item.id, e)}
+                            className="sf-btn-toggle text-[11px] font-semibold text-slate-500 hover:text-brand-orange"
+                          >
+                            {t("notificationsCenter.markAsRead")}
+                          </button>
+                          <span>•</span>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => handleDelete(item.id, e)}
-                        className="text-[11px] font-semibold text-slate-400 hover:text-red-600"
+                        className="sf-btn-danger text-[11px] font-semibold text-slate-400 hover:text-red-600"
                       >
-                        Delete
+                        {t("common.delete")}
                       </button>
                     </div>
                   </div>

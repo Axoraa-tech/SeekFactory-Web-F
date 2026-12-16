@@ -6,7 +6,7 @@ import type { Product } from "@/entities/product";
 import { VariantB2bShowcase } from "@/components/reels/variants/variant-b2b-showcase";
 import { useReelPopup } from "@/components/reels/use-reel-popup";
 
-export type ReelCardProps = {
+type ReelCardProps = {
   reel: Reel;
   manufacturer: Manufacturer;
   productSlug?: string;
@@ -15,6 +15,10 @@ export type ReelCardProps = {
   viewMode?: "landscape" | "vertical";
   /** Feed-level index used to open the popup at the correct position */
   itemIndex?: number;
+  /** Whether the viewer follows this factory; undefined for guests. */
+  followingManufacturer?: boolean;
+  /** Fill the parent's height, shrinking the video so the whole card stays visible. */
+  fill?: boolean;
 };
 
 /**
@@ -26,9 +30,9 @@ export function ReelCard({
   manufacturer,
   productSlug,
   products = [],
-  variantIndex = 0,
-  viewMode = "landscape",
   itemIndex = 0,
+  followingManufacturer,
+  fill,
 }: ReelCardProps) {
   const { openAt } = useReelPopup();
 
@@ -38,6 +42,12 @@ export function ReelCard({
       manufacturer={manufacturer}
       productSlug={productSlug}
       onExpand={() => openAt(itemIndex)}
+      followingManufacturer={followingManufacturer}
+      product={products[0]}
+      // The first card of each column is above the fold
+      eager={itemIndex < 2}
+      first={itemIndex === 0}
+      fill={fill}
     />
   );
 }

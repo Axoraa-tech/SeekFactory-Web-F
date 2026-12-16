@@ -4,6 +4,9 @@ import { Heart, ChevronDown, ChevronUp, CornerDownRight, CheckCircle2 } from "lu
 import type { ReelComment } from "@/entities/comment";
 import { formatCount } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/cn";
+import { Avatar } from "@/components/ui/avatar";
+import { formatRelativeTime } from "@/shared/lib/format";
+import { useTranslations, useLocale } from "next-intl";
 
 type LikedState = { liked: boolean; count: number };
 
@@ -36,6 +39,8 @@ export function CommentThreadItem({
   onCancelReply,
   onToggleRepliesExpanded,
 }: Props) {
+  const locale = useLocale();
+  const t = useTranslations();
   const commentLikedState = likedMap[comment.id] || {
     liked: false,
     count: comment.likes,
@@ -46,11 +51,11 @@ export function CommentThreadItem({
   return (
     <div className="pt-4 first:pt-0">
       <div className="flex items-start gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Avatar
           src={comment.authorAvatarUrl}
-          alt=""
-          className="h-8 w-8 rounded-full object-cover border border-line flex-shrink-0 mt-0.5"
+          alt={comment.authorName}
+          size={32}
+          className="border border-line flex-shrink-0 mt-0.5"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -65,7 +70,7 @@ export function CommentThreadItem({
                 • {comment.authorCompany}
               </span>
             )}
-            <span className="text-[10px] text-ink-faint ml-auto">{comment.createdAt}</span>
+            <span className="text-[10px] text-ink-faint ml-auto">{formatRelativeTime(comment.createdAt, locale)}</span>
           </div>
 
           <p className="text-xs text-ink mt-1 leading-relaxed break-words">{comment.content}</p>
@@ -75,7 +80,7 @@ export function CommentThreadItem({
               type="button"
               onClick={() => onToggleLike(comment.id, comment.likes)}
               className={cn(
-                "flex items-center gap-1 font-semibold transition hover:text-ink",
+                "sf-btn-toggle flex items-center gap-1 font-semibold transition hover:text-ink",
                 commentLikedState.liked && "text-red-500 hover:text-red-600"
               )}
             >
@@ -91,9 +96,9 @@ export function CommentThreadItem({
             <button
               type="button"
               onClick={() => onToggleReply(comment.id)}
-              className="font-semibold hover:text-brand-blue transition"
+              className="sf-btn-soft font-semibold hover:text-brand-blue transition"
             >
-              Reply
+              {t("common.reply")}
             </button>
           </div>
 
@@ -104,7 +109,7 @@ export function CommentThreadItem({
                 type="text"
                 value={replyText}
                 onChange={(e) => onReplyTextChange(e.target.value)}
-                placeholder={`Reply to @${comment.authorName}...`}
+                placeholder={t("comments.thread.replyTo", { authorName: comment.authorName })}
                 className="flex-1 rounded-lg border-0 bg-transparent text-xs text-ink placeholder:text-ink-faint focus:outline-none"
                 autoFocus
                 onKeyDown={(e) => {
@@ -118,16 +123,16 @@ export function CommentThreadItem({
                 type="button"
                 onClick={() => onPostReply(comment.id)}
                 disabled={!replyText.trim() || isSubmittingReply}
-                className="rounded-lg bg-brand-blue px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-blue-dark transition disabled:opacity-50"
+                className="sf-btn-commit rounded-lg bg-brand-blue px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-blue-dark transition disabled:opacity-50"
               >
-                Reply
+                {t("common.reply")}
               </button>
               <button
                 type="button"
                 onClick={onCancelReply}
-                className="text-xs text-ink-muted hover:text-ink px-1"
+                className="sf-btn-soft text-xs text-ink-muted hover:text-ink px-1"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
           )}
@@ -137,18 +142,18 @@ export function CommentThreadItem({
               <button
                 type="button"
                 onClick={() => onToggleRepliesExpanded(comment.id)}
-                className="flex items-center gap-1.5 text-[11px] font-bold text-brand-blue hover:text-brand-blue-dark transition"
+                className="sf-btn-nav flex items-center gap-1.5 text-[11px] font-bold text-brand-blue hover:text-brand-blue-dark transition"
               >
                 <div className="h-0.5 w-4 bg-brand-blue/40" />
                 {isRepliesExpanded ? (
                   <>
-                    <span>Hide replies</span>
+                    <span>{t("comments.thread.hideReplies")}</span>
                     <ChevronUp className="h-3 w-3" />
                   </>
                 ) : (
                   <>
                     <span>
-                      View {comment.replies.length}{" "}
+                      {t("common.view")} {comment.replies.length}{" "}
                       {comment.replies.length === 1 ? "reply" : "replies"}
                     </span>
                     <ChevronDown className="h-3 w-3" />
@@ -165,11 +170,11 @@ export function CommentThreadItem({
                     };
                     return (
                       <div key={reply.id} className="flex items-start gap-2.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Avatar
                           src={reply.authorAvatarUrl}
-                          alt=""
-                          className="h-6 w-6 rounded-full object-cover border border-line flex-shrink-0 mt-0.5"
+                          alt={reply.authorName}
+                          size={24}
+                          className="border border-line flex-shrink-0 mt-0.5"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -183,7 +188,7 @@ export function CommentThreadItem({
                               </span>
                             )}
                             <span className="text-[10px] text-ink-faint ml-auto">
-                              {reply.createdAt}
+                              {formatRelativeTime(reply.createdAt, locale)}
                             </span>
                           </div>
                           <p className="text-xs text-ink mt-0.5 leading-relaxed">{reply.content}</p>
@@ -191,7 +196,7 @@ export function CommentThreadItem({
                             type="button"
                             onClick={() => onToggleLike(reply.id, reply.likes)}
                             className={cn(
-                              "flex items-center gap-1 mt-1.5 text-[10px] font-semibold text-ink-muted hover:text-ink transition",
+                              "sf-btn-toggle flex items-center gap-1 mt-1.5 text-[10px] font-semibold text-ink-muted hover:text-ink transition",
                               replyLikedState.liked && "text-red-500 hover:text-red-600"
                             )}
                           >
@@ -216,3 +221,4 @@ export function CommentThreadItem({
     </div>
   );
 }
+

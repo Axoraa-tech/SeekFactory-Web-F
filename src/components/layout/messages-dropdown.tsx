@@ -1,5 +1,6 @@
 "use client";
 
+import { SupplierName } from "@/features/subscription";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { MessageCircle, CheckCheck, ChevronRight, MessageSquare } from "lucide-react";
@@ -8,6 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import type { Conversation } from "@/entities/message";
 import type { Manufacturer } from "@/entities/manufacturer";
 import { getApi } from "@/shared/api";
+import { patchUnreadCounts, refreshUnreadCounts, useUnreadCounts } from "@/features/inbox/unread-store";
+import { formatRelativeTime } from "@/shared/lib/format";
+import { useTranslations, useLocale } from "next-intl";
+import { mediaThumb } from "@/shared/api/http-api";
 
 type MessagesDropdownProps = {
   initialCount: number;
@@ -18,9 +23,12 @@ export function MessagesDropdown({
   initialCount,
   initialMessages = [],
 }: MessagesDropdownProps) {
+  const locale = useLocale();
+  const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<(Conversation & { manufacturer: Manufacturer })[]>(initialMessages);
-  const [unreadCount, setUnreadCount] = useState(initialCount);
+  const initialCounts = { messages: initialCount, notifications: 0 };
+  const unreadCount = useUnreadCounts(initialCounts).messages;
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -46,24 +54,31 @@ export function MessagesDropdown({
     };
   }, [isOpen]);
 
-  // Load latest messages when dropdown is opened
+  // Load the latest chats every time the dropdown opens (counts change while the page is open)
   useEffect(() => {
-    if (isOpen && messages.length === 0) {
-      setLoading(true);
-      getApi()
-        .messages.listRecent(5)
-        .then((data) => {
-          setMessages(data);
-          const count = data.reduce((sum, item) => sum + item.unreadCount, 0);
-          setUnreadCount(count);
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [isOpen, messages.length]);
+    if (!isOpen) return;
+    let active = true;
+    setLoading(true);
+    getApi()
+      .messages.listRecent(5)
+      .then((data) => {
+        if (active) setMessages(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    void refreshUnreadCounts();
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   function handleMarkAllRead() {
+    const unread = messages.filter((item) => item.unreadCount > 0);
     setMessages((prev) => prev.map((item) => ({ ...item, unreadCount: 0 })));
-    setUnreadCount(0);
+    patchUnreadCounts({ messages: 0 }, initialCounts);
+    void Promise.all(unread.map((item) => getApi().messages.markAsRead(item.id))).then(() => refreshUnreadCounts());
   }
 
   return (
@@ -72,7 +87,7 @@ export function MessagesDropdown({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label="Messages"
+        aria-label={t("nav.messages")}
         aria-expanded={isOpen}
         className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-blue/30 ${
           isOpen
@@ -91,10 +106,10 @@ export function MessagesDropdown({
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 px-1">
             <div className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-brand-blue" />
-              <h3 className="text-sm font-bold text-ink">Messages & Chats</h3>
+              <h3 className="text-sm font-bold text-ink">{t("layout.messages.messagesChats")}</h3>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-bold text-brand-blue">
-                  {unreadCount} new
+                  {t("layout.messages.newCount", { count: unreadCount })}
                 </span>
               )}
             </div>
@@ -102,10 +117,10 @@ export function MessagesDropdown({
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline"
+                className="sf-btn-toggle flex items-center gap-1 text-[11px] font-semibold text-brand-blue hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Mark read
+                {t("layout.messages.markRead")}
               </button>
             )}
           </div>
@@ -113,32 +128,32 @@ export function MessagesDropdown({
           {/* Messages List */}
           <div className="my-1 max-h-80 overflow-y-auto divide-y divide-slate-50">
             {loading ? (
-              <div className="py-8 text-center text-xs text-ink-muted">Loading messages...</div>
+              <div className="py-8 text-center text-xs text-ink-muted">{t("layout.messages.loadingMessages")}</div>
             ) : messages.length === 0 ? (
-              <div className="py-8 text-center text-xs text-ink-muted">No messages found.</div>
+              <div className="py-8 text-center text-xs text-ink-muted">{t("layout.messages.noMessagesFound")}</div>
             ) : (
               messages.map((item) => (
                 <Link
                   key={item.id}
-                  href="/messages"
+                  href={`/messages?conversation=${encodeURIComponent(item.id)}`}
                   onClick={() => setIsOpen(false)}
                   className={`flex items-start gap-3 rounded-xl p-2.5 transition-colors hover:bg-slate-50 ${
                     item.unreadCount > 0 ? "bg-blue-50/40" : ""
                   }`}
                 >
                   <Avatar
-                    src={item.manufacturer.logoUrl}
-                    alt={item.manufacturer.name}
+                    src={mediaThumb(item.buyerAvatarUrl || item.manufacturer.logoUrl, 160)}
+                    alt=""
                     size={40}
                     className="shrink-0 ring-1 ring-slate-200"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
                       <p className="truncate text-xs font-bold text-ink">
-                        {item.manufacturer.name}
+                        {item.buyerName || <SupplierName name={item.manufacturer.name} />}
                       </p>
                       <span className="text-[10px] text-ink-faint shrink-0 ml-2">
-                        {item.lastMessageAt}
+                        {formatRelativeTime(item.lastMessageAt, locale)}
                       </span>
                     </div>
                     <p
@@ -166,7 +181,7 @@ export function MessagesDropdown({
               onClick={() => setIsOpen(false)}
               className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue hover:underline py-1"
             >
-              View all messages in Inbox
+              {t("layout.messages.viewAllMessagesInInbox")}
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>

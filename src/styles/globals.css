@@ -1,6 +1,91 @@
+@import "react-international-phone/style.css";
+
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Single seek showcase brings its own profile and photo panels, so both shell
+   sidebars step aside. Pure CSS keeps this correct in the server-rendered HTML
+   (no flash of sidebars). */
+[data-app-shell]:has([data-showcase-single]) > [data-shell-sidebar] {
+  display: none;
+}
+
+/* The sidebar layout keeps the site's left menu and puts photos on the right,
+   so only the right aside gives way. */
+[data-app-shell]:has([data-showcase-sidebar]) > [data-shell-sidebar="right"] {
+  display: none;
+}
+
+/* ...and the left menu narrows so the seek and the products column get the room:
+   220px from 1280px, an icon-only rail between 1024px and 1279px. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] {
+    width: 64px;
+  }
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] [data-left-sidebar-link] {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] [data-left-sidebar-label],
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] [data-left-sidebar-extras] {
+    display: none;
+  }
+  /* The unread count becomes a corner badge on the icon */
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] [data-left-sidebar-badge] {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    margin-left: 0;
+  }
+}
+@media (min-width: 1280px) {
+  [data-app-shell]:has([data-showcase-sidebar]) [data-left-sidebar] {
+    width: 220px;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* Side panels and the seek column: an always-visible 10px scrollbar so buyers can see the column
+   scrolls. Chrome, Edge and Safari draw it from ::-webkit-scrollbar (only while the standard
+   scrollbar-width / scrollbar-color are unset, as they would win); Firefox, which has no
+   ::-webkit-scrollbar, gets its regular-width bar in the same colours. */
+.scrollbar-subtle::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.scrollbar-subtle::-webkit-scrollbar-track {
+  background: #eef0f3;
+  border-radius: 999px;
+}
+.scrollbar-subtle::-webkit-scrollbar-thumb {
+  background: #a3abb8;
+  border-radius: 999px;
+  border: 2px solid #eef0f3;
+  /* The seek column holds hundreds of cards: keep the thumb long enough to see and grab */
+  min-height: 48px;
+}
+.scrollbar-subtle::-webkit-scrollbar-thumb:hover {
+  background: #7b8494;
+}
+.scrollbar-subtle::-webkit-scrollbar-button {
+  display: none;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-subtle {
+    scrollbar-width: auto;
+    scrollbar-color: #a3abb8 #eef0f3;
+  }
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 
 :root {
   --brand-blue: #1a73e8;
@@ -8,29 +93,214 @@
   --brand-blue-soft: #e8f1fd;
   --brand-orange: #f26b21;
   --brand-orange-soft: #fff1e8;
+  /* Red is kept for the few places that used it before the redesign (e.g. Buy Now). Brand blue
+     is the main action colour. */
+  --brand-red: #ca4136;
+  --brand-red-dark: #a9352b;
+  --brand-red-soft: #fbeceb;
   --ink: #1c1c1c;
   --ink-muted: #5f6368;
   --ink-faint: #80868b;
-  --line: #e6e8eb;
+  --line: #e9e9ed;
   --canvas: #f3f4f6;
   --surface: #ffffff;
   --font-sans: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+
+  /* Admin chart tokens. These alias the brand tokens above so the dashboard marks
+     stay in step with the rest of the product rather than carrying their own hues.
+     The categorical pair is validated for CVD separation and contrast against the
+     white card surface (dataviz scripts/validate_palette.js). */
+  --sky-ink: var(--ink);
+  --sky-ink-muted: var(--ink-muted);
+  --sky-ink-faint: var(--ink-faint);
+  --sky-line: var(--line);
+  --sky-accent: var(--brand-blue);
+  --sky-accent-dark: var(--brand-blue-dark);
+  --sky-accent-soft: var(--brand-blue-soft);
+  --sky-chip: var(--brand-blue);
+  --sky-chip-ink: #ffffff;
+  --sky-card-solid: var(--surface);
+  --sky-grid: #e6e8eb;
+  --sky-hatch: rgba(28, 28, 28, 0.1);
+  --sky-s1: #1a73e8;
+  --sky-s2: #eb6834;
+}
+
+/* ─── Admin: surfaces ────────────────────────────────────────────────────────
+   A blue canvas with white panels floating on it. The gradient is fixed, so the
+   panels travel over a still sky rather than dragging it along as you scroll. */
+.admin-canvas {
+  --edge: rgba(15, 43, 92, 0.08);
+  background:
+    radial-gradient(1100px 620px at 8% -14%, rgba(255, 255, 255, 0.92), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, rgba(255, 255, 255, 0.45), transparent 58%),
+    linear-gradient(180deg, #e9f2ff 0%, #d8e8fd 46%, #c7dcfb 100%);
+  background-attachment: fixed;
+}
+
+.admin-panel {
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 1px 1px rgba(15, 43, 92, 0.04),
+    0 14px 36px -20px rgba(15, 43, 92, 0.38);
+}
+
+/* ─── Notched panel ──────────────────────────────────────────────────────────
+   A concave bite out of one corner, echoing the nav pill's curvature.
+
+   The shadow lives on the wrapper as a drop-shadow filter, because a mask clips
+   box-shadow: filter follows the alpha silhouette, so the shadow traces the notch
+   instead of the bounding box. */
+.notch {
+  --notch-size: 58px;
+  --notch-radius: 22px;
+  filter: drop-shadow(0 14px 26px rgba(15, 43, 92, 0.22));
+}
+
+.notch-surface {
+  border-radius: var(--notch-radius);
+  background: #ffffff;
+  /* Layer 1+2: everything except a square at the top-left.
+     Layer 3: a quarter-disc filling that square with an inward arc. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--notch-size)) no-repeat,
+    linear-gradient(#000 0 0) bottom right / calc(100% - var(--notch-size)) 100% no-repeat,
+    radial-gradient(var(--notch-size) at 100% 100%, #000 98%, #0000 100%) top left /
+      var(--notch-size) var(--notch-size) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--notch-size)) no-repeat,
+    linear-gradient(#000 0 0) bottom right / calc(100% - var(--notch-size)) 100% no-repeat,
+    radial-gradient(var(--notch-size) at 100% 100%, #000 98%, #0000 100%) top left /
+      var(--notch-size) var(--notch-size) no-repeat;
+}
+
+.notch-link {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+}
+.notch-link:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 20px 34px rgba(26, 115, 232, 0.4));
+}
+
+.admin-panel-link {
+  transition: box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.admin-panel-link:hover {
+  transform: translateY(-3px);
+  border-color: rgba(26, 115, 232, 0.32);
+  box-shadow:
+    0 1px 1px rgba(15, 43, 92, 0.04),
+    0 24px 46px -24px rgba(26, 115, 232, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel-link:hover,
+  .notch-link:hover {
+    transform: none;
+  }
+}
+
+/* ─── Admin: type scale ──────────────────────────────────────────────────────
+   Contrast does the work: a whisper-quiet eyebrow, an oversized display figure,
+   and a tight body. Negative tracking increases with size, which is what keeps
+   large settings from looking loose. */
+.t-eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  line-height: 1;
+}
+
+.t-display {
+  font-size: clamp(2.25rem, 4.4vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+/* The headline number on a metric card */
+.t-metric {
+  font-size: clamp(1.9rem, 2.6vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-metric-sm {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+.t-body {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.t-caption {
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairline rule used instead of a border where a divider should barely register */
+.t-rule {
+  height: 1px;
+  background: linear-gradient(to right, var(--edge), transparent);
+}
+
+/* Diagonal hatch for the "remainder" portion of a part-to-whole mark */
+.sky-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--sky-hatch) 0 2px,
+    transparent 2px 7px
+  );
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* clip, not hidden: overflow-x: hidden turns <body> into its own scroll container, and then the
+   sticky header sticks to <body> (which never scrolls) and slides away with the page */
 html,
 body {
   min-height: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
+}
+
+/* Seeks dashboard: the page stays put and only the two reel columns scroll (see ReelsFeed) */
+@media (min-width: 768px) {
+  html[data-reels-lock],
+  html[data-reels-lock] body {
+    overflow: hidden;
+  }
 }
 
 body {
   margin: 0;
   background: var(--canvas);
+  font-feature-settings: "ss01", "cv11";
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -270,3 +540,533 @@ textarea {
   }
 }
 
+
+/* ── Seller hub (/factory) ─────────────────────────────────────────────
+   Motion is short, transform/opacity only, and off under reduced motion.
+   Scoped to .sf-hub so buyer pages are unaffected. */
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sf-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sf-hub :is(button, a, input, select, textarea) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale, translate;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Pressed feedback. `scale` composes with Tailwind's transform utilities instead of replacing them. */
+.sf-hub :is(button, a):not(:disabled):active {
+  scale: 0.98;
+}
+
+.sf-hub :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+/* Seller workspace surfaces borrow the layered, airy feel of the reference while
+   keeping SeekFactory's existing blue, orange, and neutral palette. */
+.sf-hub main :is(div, section, article).rounded-2xl.border.bg-white {
+  border-color: rgba(26, 115, 232, 0.1);
+  box-shadow:
+    0 1px 2px rgba(28, 44, 70, 0.035),
+    0 12px 28px -22px rgba(26, 71, 132, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.sf-hub main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 42px;
+  border-color: rgba(95, 99, 104, 0.2);
+  background-color: #fff;
+  box-shadow: inset 0 1px 2px rgba(28, 44, 70, 0.035);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.sf-hub main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover:not(:focus) {
+  border-color: rgba(26, 115, 232, 0.35);
+}
+
+.sf-hub main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: var(--brand-blue);
+  box-shadow:
+    0 0 0 3px rgba(26, 115, 232, 0.12),
+    inset 0 1px 2px rgba(28, 44, 70, 0.025);
+}
+
+/* Cards that lead somewhere lift slightly, with a shadow tinted to the brand hue */
+.sf-hub .sf-lift {
+  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.sf-hub .sf-lift:hover {
+  translate: 0 -2px;
+  box-shadow: 0 12px 28px -16px rgba(26, 115, 232, 0.35);
+}
+
+.sf-hub main .sf-lift.rounded-2xl.border.bg-white:hover {
+  border-color: rgba(26, 115, 232, 0.24);
+  box-shadow:
+    0 2px 4px rgba(28, 44, 70, 0.04),
+    0 18px 34px -22px rgba(26, 115, 232, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-hub .sf-enter {
+    animation: sf-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sf-hub .sf-stagger > * {
+    animation: sf-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .sf-hub .sf-stagger > *:nth-child(2) { animation-delay: 45ms; }
+  .sf-hub .sf-stagger > *:nth-child(3) { animation-delay: 90ms; }
+  .sf-hub .sf-stagger > *:nth-child(4) { animation-delay: 135ms; }
+  .sf-hub .sf-stagger > *:nth-child(5) { animation-delay: 180ms; }
+  .sf-hub .sf-stagger > *:nth-child(6) { animation-delay: 225ms; }
+  .sf-hub .sf-stagger > *:nth-child(n + 7) { animation-delay: 270ms; }
+
+  /* Hub modals are marked `animate-in fade-in`; no Tailwind plugin backs those names, so define them here */
+  .sf-hub .fixed.animate-in {
+    animation: sf-fade 180ms ease-out both;
+  }
+  .sf-hub .fixed.animate-in > * {
+    animation: sf-pop 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-hub :is(button, a):active {
+    scale: none;
+  }
+  .sf-hub .sf-lift:hover {
+    translate: none;
+  }
+}
+
+/* First-visit intro (components/ui/loading-screen.tsx).
+   Returning visitors and opted-out routes are flagged on <html> before paint, so the intro never
+   flashes; everyone else sees it fade out at 2.2 s and gone by 2.5 s, even if JavaScript is slow. */
+html[data-sf-intro="skip"] #sf-intro {
+  display: none;
+}
+
+#sf-intro {
+  animation: sf-intro-out 400ms ease-out 3000ms forwards;
+}
+
+@keyframes sf-intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* ─── Global Button Color: Logo Color (#f26b21) ──────────────────────────────
+   Ensures all buttons and action links across the entire application use the 
+   signature SeekFactory logo orange color. */
+button.bg-brand-blue,
+a.bg-brand-blue,
+input[type="submit"].bg-brand-blue,
+input[type="button"].bg-brand-blue,
+.btn-primary {
+  background-color: var(--brand-orange) !important;
+  border-color: transparent !important;
+}
+
+button.hover\:bg-brand-blue-dark:hover,
+a.hover\:bg-brand-blue-dark:hover,
+button.hover\:bg-brand-blue:hover,
+a.hover\:bg-brand-blue:hover,
+.btn-primary:hover {
+  background-color: #d85b17 !important;
+}
+
+
+/* ─── Site canvas ────────────────────────────────────────────────────────────
+   Panels float over a still, lit surface: a light neutral grey with a faint blue glow in two
+   corners. A fine dot grid sits on a fixed, pointer-less layer (never on a scrolling box) and
+   fades out down the page. */
+.site-canvas {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1100px 640px at 104% -14%, rgba(26, 115, 232, 0.06), transparent 62%),
+    radial-gradient(900px 620px at -10% 112%, rgba(26, 115, 232, 0.04), transparent 62%),
+    radial-gradient(820px 520px at -6% -12%, rgba(26, 115, 232, 0.05), transparent 60%),
+    linear-gradient(180deg, #f6f7f9 0%, #f1f2f5 100%);
+  background-attachment: fixed;
+}
+.site-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 90%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 90%);
+}
+
+/* ─── Frosted tile ───────────────────────────────────────────────────────────
+   Web frosted-glass approximation (backdrop-filter + layered edge + top highlight) for small
+   panels sitting on a tinted stage, e.g. the spec, price and engagement strips on a seek.
+   Falls back to solid white when the viewer asks for less transparency. */
+@layer components {
+  .glass-tile {
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.6) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 0 0 1px rgba(28, 22, 22, 0.045),
+      0 12px 26px -20px rgba(15, 23, 42, 0.35);
+  }
+  /* The stage a seek's glass tiles sit on: white up top, warming toward the bottom corners */
+  .seek-stage {
+    background:
+      radial-gradient(120% 55% at 100% 100%, rgba(26, 115, 232, 0.08), transparent 64%),
+      radial-gradient(95% 50% at 0% 100%, rgba(15, 23, 42, 0.05), transparent 64%),
+      var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-tile {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Headings: tighter tracking as size grows, as in the admin type scale */
+@layer base {
+  h1 {
+    letter-spacing: -0.028em;
+  }
+  h2 {
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    letter-spacing: -0.012em;
+  }
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────────
+   One system for the whole site (see components/ui/button.tsx):
+   .btn + one variant (primary | secondary | soft | ghost | dark) + optional size.
+   Pill-shaped like the admin controls; transform/opacity-only motion; visible focus. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition:
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      translate 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 120ms ease;
+    cursor: pointer;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+  }
+  .btn:not(:disabled):active {
+    scale: 0.98;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Brand blue: the one main action in a group. */
+  .btn-primary {
+    background: var(--brand-blue);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  }
+  .btn-primary:not(:disabled):hover {
+    background: var(--brand-blue-dark);
+  }
+
+  .btn-buy {
+    background: linear-gradient(180deg, #34302f 0%, #1c1a1a 100%);
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 1px 2px rgba(28, 22, 22, 0.2),
+      0 10px 20px -12px rgba(28, 22, 22, 0.6);
+  }
+  .btn-buy:not(:disabled):hover {
+    background: linear-gradient(180deg, #2a2626 0%, #0f0e0e 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 2px rgba(28, 22, 22, 0.22),
+      0 14px 24px -14px rgba(28, 22, 22, 0.7);
+  }
+
+  /* White with a hairline edge: secondary actions next to a primary */
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: rgba(28, 22, 22, 0.12);
+    box-shadow: 0 1px 2px rgba(28, 22, 22, 0.05);
+  }
+  .btn-secondary:not(:disabled):hover {
+    border-color: rgba(28, 22, 22, 0.24);
+    background: #fbf6f6;
+  }
+
+  /* Tinted: a strong second action (e.g. Order next to Buy Now) without a second fill */
+  .btn-soft {
+    background: rgba(28, 22, 22, 0.055);
+    color: var(--ink);
+  }
+  .btn-soft:not(:disabled):hover {
+    background: rgba(28, 22, 22, 0.09);
+  }
+
+  /* Dark: primary actions on photos or dark surfaces */
+  .btn-dark {
+    background: var(--ink);
+    color: #fff;
+  }
+  .btn-dark:not(:disabled):hover {
+    background: #000;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-muted);
+  }
+  .btn-ghost:not(:disabled):hover {
+    background: rgba(28, 22, 22, 0.05);
+    color: var(--ink);
+  }
+
+  .btn-sm {
+    height: 2rem;
+    padding: 0 0.85rem;
+    font-size: 0.75rem;
+  }
+  .btn-md {
+    height: 2.5rem;
+    padding: 0 1.1rem;
+    font-size: 0.8125rem;
+  }
+  .btn-lg {
+    height: 2.875rem;
+    padding: 0 1.4rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:not(:disabled):active {
+    scale: none;
+  }
+}
+
+
+/* ─── Panels ─────────────────────────────────────────────────────────────────
+   Cards written as "rounded-* border border-line bg-white" (the site's common pattern) get
+   the admin panel treatment: an almost invisible edge and a soft shadow tinted to the ink
+   hue, so they float over the canvas instead of reading as boxes. Each selector weighs the
+   same as one hover utility (0,2,0) and sits in an earlier layer, so hover borders/shadows
+   written on a card still win. Only containers: inputs keep their visible border. */
+@layer components {
+  .rounded-2xl.border-line:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-2xl.border-slate-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-2xl.border-slate-200\/90:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-2xl.border-slate-200\/80:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-2xl.border-neutral-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-3xl.border-line:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-3xl.border-slate-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-3xl.border-slate-200\/90:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-3xl.border-slate-200\/80:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-3xl.border-neutral-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-card.border-line:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-card.border-slate-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-card.border-slate-200\/90:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-card.border-slate-200\/80:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-card.border-neutral-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-xl.border-line:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-xl.border-slate-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-xl.border-slate-200\/90:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-xl.border-slate-200\/80:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details),
+  .rounded-xl.border-neutral-200:where(.bg-white, .bg-surface):where(div, section, article, aside, li, form, header, details) {
+    border-color: rgba(28, 22, 22, 0.07);
+    box-shadow:
+      0 1px 1px rgba(28, 22, 22, 0.03),
+      0 14px 34px -22px rgba(28, 22, 22, 0.32);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Button motion. Movement only: every button keeps its own colours and shape.
+   One class per button, chosen by what it does (see the groups below), so a
+   motion change is made here once. Transform/opacity only; hover motion only
+   with a real pointer; reduced motion keeps colour changes and drops movement.
+   Curves: --sf-ease-out (strong ease-out for UI), --sf-ease-back (easeOutBack,
+   a small overshoot for the "it took" release of add / toggle buttons).
+   Hover/press selectors double the class: Tailwind emits its hover:/active: variants
+   (e.g. an existing active:scale-95) after this block, and these must win.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --sf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sf-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sf-btn-commit,
+.sf-btn-add,
+.sf-btn-toggle,
+.sf-btn-nav,
+.sf-btn-soft,
+.sf-btn-danger {
+  transition-property: transform, color, background-color, border-color, box-shadow, opacity, filter;
+  transition-duration: 160ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--sf-ease-out), ease, ease, ease, ease, ease, ease;
+}
+
+/* Release of add / toggle: a small overshoot back to rest, so the action reads as "done" */
+.sf-btn-add,
+.sf-btn-toggle {
+  transition-duration: 280ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--sf-ease-back), ease, ease, ease, ease, ease, ease;
+}
+
+/* Pressing is always fast; only the way back differs per group */
+.sf-btn-commit.sf-btn-commit:active,
+.sf-btn-add.sf-btn-add:active,
+.sf-btn-toggle.sf-btn-toggle:active,
+.sf-btn-nav.sf-btn-nav:active,
+.sf-btn-soft.sf-btn-soft:active,
+.sf-btn-danger.sf-btn-danger:active {
+  transition-duration: 100ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--sf-ease-out), ease, ease, ease, ease, ease, ease;
+}
+
+/* commit: purchase, submit, post, sign in. Lifts toward the pointer; a firm press */
+.sf-btn-commit.sf-btn-commit:active { transform: translateY(0) scale(0.97); }
+/* add: collect into cart / list. A deeper press that pops back on release */
+.sf-btn-add.sf-btn-add:active { transform: translateY(0) scale(0.94); }
+/* toggle: follow, save, like, tabs. Clicked often: no hover motion, just press and pop */
+.sf-btn-toggle.sf-btn-toggle:active { transform: scale(0.95); }
+/* nav: takes you somewhere. Light press; the trailing arrow leads the way on hover */
+.sf-btn-nav.sf-btn-nav:active { transform: scale(0.98); }
+/* soft: secondary and neutral actions. Press only */
+.sf-btn-soft.sf-btn-soft:active { transform: scale(0.97); }
+/* danger: delete, remove, cancel, log out. Deliberately calm */
+.sf-btn-danger.sf-btn-danger:active { transform: scale(0.98); }
+
+.sf-btn-nav > svg:last-child {
+  transition: transform 200ms var(--sf-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sf-btn-commit.sf-btn-commit:hover,
+  .sf-btn-add.sf-btn-add:hover {
+    transform: translateY(-1px);
+  }
+  .sf-btn-commit.sf-btn-commit:active,
+  .sf-btn-add.sf-btn-add:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .sf-btn-add.sf-btn-add:active {
+    transform: translateY(0) scale(0.94);
+  }
+  .sf-btn-nav.sf-btn-nav:hover > svg:last-child {
+    transform: translateX(2px);
+  }
+}
+
+/* Disabled buttons don't respond */
+:is(.sf-btn-commit, .sf-btn-add, .sf-btn-toggle, .sf-btn-nav, .sf-btn-soft, .sf-btn-danger):is(:disabled, [aria-disabled="true"]) {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sf-btn-commit, .sf-btn-add, .sf-btn-toggle, .sf-btn-nav, .sf-btn-soft, .sf-btn-danger),
+  :is(.sf-btn-commit, .sf-btn-add, .sf-btn-toggle, .sf-btn-nav, .sf-btn-soft, .sf-btn-danger):is(:hover, :active),
+  .sf-btn-nav > svg:last-child {
+    transform: none !important;
+  }
+}
+
+/* Page notices (e.g. verify-email): arrive with a short fade-down instead of popping in.
+   Shown once per page view, so a standard entrance; reduced motion keeps only the fade. */
+@keyframes sf-notice-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.sf-notice-in {
+  animation: sf-notice-in 220ms var(--sf-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes sf-notice-in-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .sf-notice-in {
+    animation-name: sf-notice-in-fade;
+  }
+}
+
+/* Menus that drop from a button (e.g. Explore's Sort): scale out of the trigger, not from nothing.
+   Opens with motion, closes instantly (unmount). Reduced motion: fade only. */
+@keyframes sf-menu-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+.sf-menu-in {
+  animation: sf-menu-in 200ms var(--sf-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-menu-in {
+    animation-name: sf-notice-in-fade;
+  }
+}

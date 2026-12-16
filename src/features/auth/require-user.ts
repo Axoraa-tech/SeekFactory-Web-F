@@ -1,22 +1,27 @@
+import { redirect } from "next/navigation";
 import { getApi } from "@/shared/api";
 import type { BuyerProfile } from "@/entities/user";
 
-export const GUEST_BUYER_FALLBACK: BuyerProfile = {
-  id: "user-guest",
-  name: "Guest Buyer",
-  role: "Buyer",
-  avatarUrl:
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-  companyName: "Global Sourcing Corp (Guest)",
-  industry: "Industrial sourcing",
-  country: "India",
-};
-
-export async function requireUser(_nextPath?: string): Promise<BuyerProfile> {
+/**
+ * Returns the signed-in user, or sends a guest to sign in and back to `nextPath` afterwards.
+ */
+export async function requireUser(nextPath: string): Promise<BuyerProfile> {
   const user = await getApi().session.getCurrentUser();
-  return user ?? GUEST_BUYER_FALLBACK;
+  if (!user) {
+    const params = new URLSearchParams({ next: nextPath });
+    if (nextPath.startsWith("/factory")) params.set("role", "manufacturer");
+    redirect(`/login?${params}`);
+  }
+  return user;
 }
 
-
-
-
+/**
+ * Seller hub pages: guests go to sign in (manufacturer tab preselected); a signed-in buyer
+ * is sent back to the buyer home. The backend enforces ROLE_SUPPLIER on /factory APIs as
+ * well; this keeps buyers from landing on an empty seller dashboard.
+ */
+export async function requireSupplier(nextPath: string): Promise<BuyerProfile> {
+  const user = await requireUser(nextPath);
+  if (user.role !== "Supplier") redirect("/");
+  return user;
+}
