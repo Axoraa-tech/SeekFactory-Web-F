@@ -44,6 +44,17 @@ export function defaultFactoryPlanContent(renewal?: string, numbers: FactoryPlan
   const basicProducts = amount(count("basic", "products", 3));
   const premiumVideos = amount(count("premium", "videos", 20));
   const premiumProducts = amount(count("premium", "products", 20));
+  const vipVideos = amount(count("vip", "videos", UNLIMITED_LIMIT));
+  const vipProducts = amount(count("vip", "products", UNLIMITED_LIMIT));
+  const strategicVideos = amount(count("strategic", "videos", UNLIMITED_LIMIT));
+  const strategicProducts = amount(count("strategic", "products", UNLIMITED_LIMIT));
+  const cell = (a: string, noun: string) => (a === "Unlimited" ? "Unlimited" : `${a} ${noun}`);
+  /** "Unlimited Videos & Products", or the plan's caps once an admin sets them. */
+  const listings = (videos: string, products: string) =>
+    videos === "Unlimited" && products === "Unlimited"
+      ? "Unlimited Videos & Products (无限视频与产品)"
+      : `${videos} Videos & ${products} Products (${videos === "Unlimited" ? "无限视频" : `${videos} 支视频`}与${
+          products === "Unlimited" ? "无限产品" : ` ${products} 款产品`})`;
   const basicFree = freeSlots > 0;
   return {
     heading: "全球企业会员方案 • Global Enterprise Membership Plans",
@@ -110,7 +121,7 @@ export function defaultFactoryPlanContent(renewal?: string, numbers: FactoryPlan
         priceDetailCn: "无限展示 + 专属客户经理 + 商务考察",
         features: [
           "VIP Verified Badge (VIP 认证标识)",
-          "Unlimited Videos & Products (无限视频与产品)",
+          listings(vipVideos, vipProducts),
           "Premium Profile Page (高级企业专属页面)",
           "Homepage Featured Exposure (首页重点展示)",
           "Weekly Social Media Promotion (每周社媒推广)",
@@ -132,7 +143,9 @@ export function defaultFactoryPlanContent(renewal?: string, numbers: FactoryPlan
         priceDetailCn: "海外采购企业直接对接 + 行业独家推荐",
         features: [
           "Strategic Verified Badge (战略最高认证)",
-          "Unlimited Listings with Priority Placement",
+          strategicVideos === "Unlimited" && strategicProducts === "Unlimited"
+            ? "Unlimited Listings with Priority Placement"
+            : `${strategicVideos} Videos & ${strategicProducts} Products with Priority Placement`,
           "Top Priority Homepage Exposure (首页顶级展示)",
           "Dedicated Marketing Campaigns (专属营销活动)",
           "Priority Direct Access to Foreign Buyers (对接海外采购企业)",
@@ -168,15 +181,15 @@ export function defaultFactoryPlanContent(renewal?: string, numbers: FactoryPlan
             name: "Maximum Video Listings (视频上传数量)",
             basic: basicVideos === "Unlimited" ? "Unlimited" : `${basicVideos} Videos`,
             premium: premiumVideos === "Unlimited" ? "Unlimited" : `${premiumVideos} Videos`,
-            vip: "Unlimited",
-            strategic: "Unlimited",
+            vip: cell(vipVideos, "Videos"),
+            strategic: cell(strategicVideos, "Videos"),
           },
           {
             name: "Maximum Product Listings (产品展示数量)",
             basic: basicProducts === "Unlimited" ? "Unlimited" : `${basicProducts} Products`,
             premium: premiumProducts === "Unlimited" ? "Unlimited" : `${premiumProducts} Products`,
-            vip: "Unlimited",
-            strategic: "Unlimited",
+            vip: cell(vipProducts, "Products"),
+            strategic: cell(strategicProducts, "Products"),
           },
           {
             name: "Company Profile Page (企业专属页面)",

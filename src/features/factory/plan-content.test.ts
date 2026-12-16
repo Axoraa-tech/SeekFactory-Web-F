@@ -43,6 +43,23 @@ describe("built-in plan text", () => {
     expect(rows.find((r) => r.name.startsWith("Maximum Product"))?.premium).toBe("25 Products");
   });
 
+  it("quotes VIP and Strategic caps once an admin sets them", () => {
+    const unlimited = defaultFactoryPlanContent();
+    expect(unlimited.plans.vip.features).toContain("Unlimited Videos & Products (无限视频与产品)");
+    expect(unlimited.plans.strategic.features).toContain("Unlimited Listings with Priority Placement");
+
+    const capped = defaultFactoryPlanContent(undefined, {
+      limits: { vip: { products: 200, videos: 1000 }, strategic: { products: 500, videos: 300 } },
+    });
+    expect(capped.plans.vip.features).toContain("Unlimited Videos & 200 Products (无限视频与 200 款产品)");
+    expect(capped.plans.strategic.features).toContain("300 Videos & 500 Products with Priority Placement");
+    const rows = capped.matrix.flatMap((section) => section.items);
+    const videos = rows.find((r) => r.name.startsWith("Maximum Video"));
+    const products = rows.find((r) => r.name.startsWith("Maximum Product"));
+    expect([videos?.vip, videos?.strategic]).toEqual(["Unlimited", "300 Videos"]);
+    expect([products?.vip, products?.strategic]).toEqual(["200 Products", "500 Products"]);
+  });
+
   it("drops the free-year wording when no places are free", () => {
     const basic = defaultFactoryPlanContent(undefined, { basicUsd: 300, freeSlots: 0 }).plans.basic;
     expect(basic.period).toBe("/ Year (年费)");
