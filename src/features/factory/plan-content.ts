@@ -3,11 +3,48 @@ import type { FactoryMembershipPlan, FactoryPlanContent, FactoryPlanMatrixRow } 
 /** Plans in the order factories see them. */
 export const FACTORY_PLAN_ORDER: FactoryMembershipPlan[] = ["basic", "premium", "vip", "strategic"];
 
+/** Limits of this size or more mean unlimited (the backend's highest limit). */
+export const UNLIMITED_LIMIT = 1000;
+
+/** The plan numbers admins set (Admin > Pricing Config) that the built-in text quotes. */
+export type FactoryPlanNumbers = {
+  /** Basic listing's yearly fee in US dollars once the free places are taken (default 300). */
+  basicUsd?: number;
+  /** Approved factories that get the Basic listing free (default 500). */
+  freeSlots?: number;
+  /** Products and video seeks each plan allows; 1000 or more means unlimited. */
+  limits?: Partial<Record<FactoryMembershipPlan, { products?: number; videos?: number }>>;
+};
+
+const ordinal = (n: number) => {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n.toLocaleString("en-US")}${suffix}`;
+};
+
 /**
  * The built-in plan text, shown until an admin saves their own (Admin > Pricing Config > Plan text).
- * `renewal` is the Basic plan's renewal fee in yuan at today's rate, when the rates are loaded.
+ * `renewal` is the Basic plan's yearly fee in yuan at today's rate, when the rates are loaded. Product
+ * counts follow the plan limits; video counts follow them once an admin sets a video limit.
  */
-export function defaultFactoryPlanContent(renewal?: string): FactoryPlanContent {
+export function defaultFactoryPlanContent(renewal?: string, numbers: FactoryPlanNumbers = {}): FactoryPlanContent {
+  const basicUsd = numbers.basicUsd ?? 300;
+  const freeSlots = numbers.freeSlots ?? 500;
+  const usd = `$${basicUsd.toLocaleString("en-US")}`;
+  const count = (plan: FactoryMembershipPlan, kind: "products" | "videos", builtIn: number) => {
+    const limit = numbers.limits?.[plan]?.[kind];
+    if (limit === undefined) return builtIn;
+    // Videos were never capped before admins could set a cap: keep the advertised number until they do
+    if (kind === "videos" && limit >= UNLIMITED_LIMIT) return builtIn;
+    return limit;
+  };
+  const amount = (n: number) => (n >= UNLIMITED_LIMIT ? "Unlimited" : String(n));
+  const cn = (a: string) => (a === "Unlimited" ? "无限" : a);
+  const basicVideos = amount(count("basic", "videos", 3));
+  const basicProducts = amount(count("basic", "products", 3));
+  const premiumVideos = amount(count("premium", "videos", 20));
+  const premiumProducts = amount(count("premium", "products", 20));
+  const basicFree = freeSlots > 0;
   return {
     heading: "全球企业会员方案 • Global Enterprise Membership Plans",
     intro:
@@ -15,17 +52,21 @@ export function defaultFactoryPlanContent(renewal?: string): FactoryPlanContent 
     plans: {
       basic: {
         title: "BASIC LISTING",
-        titleCn: "免费版",
-        badge: "Free Starter",
-        period: "Year 1 (First 500)",
-        priceDetail: renewal
-          ? `Then ${renewal}/yr (≈ USD 300/yr, from the 501st factory)`
-          : "Then $300/yr ($300/yr from 501st)",
-        priceDetailCn: `前 500 家首年免费，次年起 ${renewal ?? "$300"}/年`,
+        titleCn: basicFree ? "免费版" : "基础版",
+        badge: basicFree ? "Free Starter" : "Starter",
+        period: basicFree ? `Year 1 (First ${freeSlots.toLocaleString("en-US")})` : "/ Year (年费)",
+        priceDetail: basicFree
+          ? renewal
+            ? `Then ${renewal}/yr (≈ USD ${basicUsd.toLocaleString("en-US")}/yr, from the ${ordinal(freeSlots + 1)} factory)`
+            : `Then ${usd}/yr (${usd}/yr from ${ordinal(freeSlots + 1)})`
+          : `Yearly listing fee (≈ USD ${basicUsd.toLocaleString("en-US")}/yr)`,
+        priceDetailCn: basicFree
+          ? `前 ${freeSlots} 家首年免费，次年起 ${renewal ?? usd}/年`
+          : `年费 ${renewal ?? usd}/年`,
         features: [
           "Company Listing on Website (网站展示)",
-          "3 Video Listings (3 支视频上传)",
-          "3 Product Listings (3 款产品展示)",
+          `${basicVideos} Video Listings (${cn(basicVideos)} 支视频上传)`,
+          `${basicProducts} Product Listings (${cn(basicProducts)} 款产品展示)`,
           "Basic Profile Page (企业基础页面)",
           "Company Logo Display (Logo 展示)",
           "Embedded Link CTA Only (仅嵌入链接)",
@@ -48,8 +89,8 @@ export function defaultFactoryPlanContent(renewal?: string): FactoryPlanContent 
         priceDetailCn: "包含工厂认证与买家直接询盘",
         features: [
           "Factory Verification Badge (工厂认证标识)",
-          "20 Video Listings (20 支视频上传)",
-          "20 Product Listings (20 款产品展示)",
+          `${premiumVideos} Video Listings (${cn(premiumVideos)} 支视频上传)`,
+          `${premiumProducts} Product Listings (${cn(premiumProducts)} 款产品展示)`,
           "Standard Profile Page (专属标准页面)",
           "Public Phone, Email & WhatsApp/WeChat",
           "Direct Buyer Enquiries (买家直接询盘)",
@@ -125,15 +166,15 @@ export function defaultFactoryPlanContent(renewal?: string): FactoryPlanContent 
           },
           {
             name: "Maximum Video Listings (视频上传数量)",
-            basic: "3 Videos",
-            premium: "20 Videos",
+            basic: basicVideos === "Unlimited" ? "Unlimited" : `${basicVideos} Videos`,
+            premium: premiumVideos === "Unlimited" ? "Unlimited" : `${premiumVideos} Videos`,
             vip: "Unlimited",
             strategic: "Unlimited",
           },
           {
             name: "Maximum Product Listings (产品展示数量)",
-            basic: "3 Products",
-            premium: "20 Products",
+            basic: basicProducts === "Unlimited" ? "Unlimited" : `${basicProducts} Products`,
+            premium: premiumProducts === "Unlimited" ? "Unlimited" : `${premiumProducts} Products`,
             vip: "Unlimited",
             strategic: "Unlimited",
           },

@@ -1377,7 +1377,10 @@
       "chooseValidLimit": "Choisissez une limite comprise entre 1 et 1000.",
       "mustExceed": "Choisissez une valeur supérieure à votre limite actuelle de {limit} produits.",
       "messageTooLong": "Le message ne doit pas dépasser 1000 caractères.",
-      "close": "Fermer"
+      "close": "Fermer",
+      "videoLimitReachedTitle": "Limite de vidéos atteinte",
+      "videoLimitReachedBody": "Votre formule permet {limit} vidéos et vous en avez {count}. Vos vidéos restent en ligne. Supprimez une vidéo ou passez à une formule supérieure pour en publier davantage.",
+      "seePlans": "Voir les formules"
     },
     "approval": {
       "pendingTitle": "Les vidéos sont bloquées jusqu'à l'approbation de votre compte",

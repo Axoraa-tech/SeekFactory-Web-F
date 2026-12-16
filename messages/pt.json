@@ -1377,7 +1377,10 @@
       "chooseValidLimit": "Escolha um limite entre 1 e 1000.",
       "mustExceed": "Escolha um valor acima do seu limite atual de {limit} produtos.",
       "messageTooLong": "A mensagem deve ter no máximo 1000 caracteres.",
-      "close": "Fechar"
+      "close": "Fechar",
+      "videoLimitReachedTitle": "Limite de vídeos atingido",
+      "videoLimitReachedBody": "Seu plano permite {limit} vídeos e você tem {count}. Seus vídeos continuam publicados. Exclua um vídeo ou faça upgrade do plano para publicar mais.",
+      "seePlans": "Ver planos"
     },
     "approval": {
       "pendingTitle": "O envio de vídeos está bloqueado até sua conta ser aprovada",

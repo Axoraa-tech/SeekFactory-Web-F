@@ -241,7 +241,20 @@ export interface MediaRepository {
 }
 
 /** A factory membership plan's annual price, set by admins (Admin > Pricing Config). */
-export type ManufacturerPlanPrice = { code: "basic" | "premium" | "vip" | "strategic"; name: string; priceUsd: number };
+export type ManufacturerPlanPrice = {
+  code: "basic" | "premium" | "vip" | "strategic";
+  name: string;
+  /** Yearly price in US dollars (Basic: the fee after the free places). */
+  priceUsd: number;
+  /** Products a factory on the plan may list; 1000 means unlimited. Absent from older backends. */
+  productLimit?: number;
+  /** Video seeks a factory on the plan may post; 1000 means unlimited. Absent from older backends. */
+  videoLimit?: number;
+  /** Basic only: approved factories that get the Basic listing free. */
+  freeSlots?: number;
+  /** Basic only: approved factories so far. */
+  freeSlotsUsed?: number;
+};
 
 export interface PlatformRepository {
   listBuyerPlans(): Promise<BuyerPlan[]>;
@@ -355,6 +368,16 @@ export type ProductUsage = {
   latestRequest: ProductLimitRequest | null;
   /** The factory's membership plan; absent from older backends (treat as basic). */
   membershipPlan?: FactoryMembershipPlan;
+  /** Video seeks posted (paused ones included) against the plan's video limit (1000 = unlimited). */
+  videoCount?: number;
+  videoLimit?: number;
+  canAddVideo?: boolean;
+  /** True when this Basic factory is past the free places and has not paid this year. */
+  basicFeeDue?: boolean;
+  /** The Basic listing's yearly price in US dollars. */
+  basicPriceUsd?: number;
+  /** End of the year the factory paid for Basic (ISO time), when it has. */
+  basicPaidUntil?: string | null;
 };
 
 export interface FactoryRepository {

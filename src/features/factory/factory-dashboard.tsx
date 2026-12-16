@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
+import { UNLIMITED_LIMIT } from "./plan-content";
 import { getApi } from "@/shared/api";
 import type {
   FactoryQuote,
@@ -180,8 +181,11 @@ export function FactoryDashboard({
   // Pending or rejected factories cannot post videos (the API refuses too): say why instead
   const seekBlock = seekPostingBlock(verification);
   const [showSeekBlock, setShowSeekBlock] = useState(false);
+  // The plan's video limit (1000 = unlimited); say so before the factory picks and uploads a video
+  const [showVideoLimit, setShowVideoLimit] = useState(false);
   const openAddSeek = () => {
     if (seekBlock) setShowSeekBlock(true);
+    else if (videoLimitReached()) setShowVideoLimit(true);
     else setIsAddSeekOpen(true);
   };
   // A product created from inside the seek composer is linked there automatically
@@ -212,6 +216,11 @@ export function FactoryDashboard({
   // Live products (paused included) count towards the limit, as on the backend.
   const productLimit = usage?.productLimit ?? null;
   const canAddProduct = productLimit === null || products.length < productLimit;
+  const videoLimit = usage?.videoLimit !== undefined && usage.videoLimit < UNLIMITED_LIMIT ? usage.videoLimit : null;
+  /** Seeks (paused ones included) count towards the plan's video limit, as on the backend. */
+  function videoLimitReached() {
+    return videoLimit !== null && seeks.length >= videoLimit;
+  }
 
   /** Opens the product form, or the upgrade request when the plan's product limit is reached. */
   function openAddProduct() {
@@ -724,6 +733,25 @@ export function FactoryDashboard({
             </div>
           )}
 
+          {showVideoLimit && videoLimit !== null && videoLimitReached() && (
+            <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-bold">{t("seller.plan.videoLimitReachedTitle")}</p>
+                <p>{t("seller.plan.videoLimitReachedBody", { limit: videoLimit, count: seeks.length })}</p>
+                <button
+                  type="button"
+                  onClick={() => { setShowVideoLimit(false); setIsPricingModalOpen(true); }}
+                  className="pt-1 font-bold underline"
+                >
+                  {t("seller.plan.seePlans")}
+                </button>
+              </div>
+              <button type="button" onClick={() => setShowVideoLimit(false)} aria-label={t("common.close")} className="shrink-0 rounded p-0.5 hover:bg-black/5">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
           {verification && verification.status !== "APPROVED" && (
             <div
               className={`mt-4 flex flex-col gap-2 rounded-xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
@@ -905,6 +933,7 @@ export function FactoryDashboard({
         isOpen={isPricingModalOpen}
         onClose={() => setIsPricingModalOpen(false)}
         currentPlan={membershipPlan}
+        basicFee={usage ? { due: !!usage.basicFeeDue, paidUntil: usage.basicPaidUntil } : undefined}
       />
     </div>
   );

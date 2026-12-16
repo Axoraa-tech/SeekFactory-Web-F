@@ -20,6 +20,34 @@ describe("built-in plan text", () => {
   it("shows the Basic renewal in yuan once rates load", () => {
     expect(defaultFactoryPlanContent("¥2,150").plans.basic.priceDetail).toContain("¥2,150");
     expect(defaultFactoryPlanContent().plans.basic.priceDetail).toContain("$300");
+    expect(defaultFactoryPlanContent().plans.basic.features).toContain("3 Video Listings (3 支视频上传)");
+  });
+
+  it("quotes the Basic fee, free places and limits an admin set", () => {
+    const content = defaultFactoryPlanContent("¥2,800", {
+      basicUsd: 400,
+      freeSlots: 600,
+      limits: { basic: { products: 5, videos: 4 }, premium: { products: 25, videos: 1000 } },
+    });
+    const basic = content.plans.basic;
+    expect(basic.period).toBe("Year 1 (First 600)");
+    expect(basic.priceDetail).toBe("Then ¥2,800/yr (≈ USD 400/yr, from the 601st factory)");
+    expect(basic.priceDetailCn).toContain("前 600 家");
+    expect(basic.features).toContain("4 Video Listings (4 支视频上传)");
+    expect(basic.features).toContain("5 Product Listings (5 款产品展示)");
+    // An unlimited video cap is the old, uncapped state: the advertised number stays
+    expect(content.plans.premium.features).toContain("20 Video Listings (20 支视频上传)");
+    expect(content.plans.premium.features).toContain("25 Product Listings (25 款产品展示)");
+    const rows = content.matrix.flatMap((section) => section.items);
+    expect(rows.find((r) => r.name.startsWith("Maximum Video"))?.basic).toBe("4 Videos");
+    expect(rows.find((r) => r.name.startsWith("Maximum Product"))?.premium).toBe("25 Products");
+  });
+
+  it("drops the free-year wording when no places are free", () => {
+    const basic = defaultFactoryPlanContent(undefined, { basicUsd: 300, freeSlots: 0 }).plans.basic;
+    expect(basic.period).toBe("/ Year (年费)");
+    expect(basic.priceDetail).toBe("Yearly listing fee (≈ USD 300/yr)");
+    expect(basic.badge).toBe("Starter");
   });
 });
 

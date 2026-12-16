@@ -127,14 +127,33 @@ export function BuyerPlanProvider({ children }: { children: React.ReactNode }) {
   const [region, setRegionState] = useState<SubscriptionRegion>("india");
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
 
-  useEffect(() => {
+  // Prices are read again whenever they are about to be shown (the upgrade window opens, the buyer
+  // comes back to the tab), so a price an admin just changed shows without reloading the page
+  const refreshPlans = useCallback(() => {
     getApi()
       .platform.listBuyerPlans()
       .then(setPlans)
       .catch(() => {
-        // Prices show as "—" when plans cannot be loaded
+        // Keep the last prices; "—" only when they never loaded
       });
   }, []);
+
+  useEffect(() => {
+    refreshPlans();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshPlans();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refreshPlans);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refreshPlans);
+    };
+  }, [refreshPlans]);
+
+  useEffect(() => {
+    if (isUpgradeModalOpen) refreshPlans();
+  }, [isUpgradeModalOpen, refreshPlans]);
 
   // From the device's location (time zone, then browser language), not from the currency menu
   useEffect(() => {

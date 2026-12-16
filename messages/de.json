@@ -1377,7 +1377,10 @@
       "chooseValidLimit": "Wählen Sie ein Limit zwischen 1 und 1000.",
       "mustExceed": "Wählen Sie mehr als Ihr aktuelles Limit von {limit} Produkten.",
       "messageTooLong": "Die Nachricht darf höchstens 1000 Zeichen lang sein.",
-      "close": "Schließen"
+      "close": "Schließen",
+      "videoLimitReachedTitle": "Videolimit erreicht",
+      "videoLimitReachedBody": "Ihr Tarif erlaubt {limit} Videos und Sie haben {count}. Ihre Videos bleiben online. Löschen Sie ein Video oder wechseln Sie zu einem höheren Tarif, um mehr zu veröffentlichen.",
+      "seePlans": "Tarife ansehen"
     },
     "approval": {
       "pendingTitle": "Video-Uploads sind gesperrt, bis Ihr Konto freigegeben ist",

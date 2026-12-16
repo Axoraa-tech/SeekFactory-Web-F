@@ -1377,7 +1377,10 @@
       "chooseValidLimit": "1～1000 の範囲で上限を選択してください。",
       "mustExceed": "現在の上限（製品 {limit} 件）より大きい値を選択してください。",
       "messageTooLong": "メッセージは 1000 文字以内で入力してください。",
-      "close": "閉じる"
+      "close": "閉じる",
+      "videoLimitReachedTitle": "動画数の上限に達しました",
+      "videoLimitReachedBody": "ご利用のプランでは動画を {limit} 本まで投稿でき、現在 {count} 本あります。投稿済みの動画は公開されたままです。さらに投稿するには動画を削除するか、プランをアップグレードしてください。",
+      "seePlans": "プランを見る"
     },
     "approval": {
       "pendingTitle": "アカウントが承認されるまで動画をアップロードできません",
