@@ -727,7 +727,9 @@
     "notVerified": "Nicht verifiziert",
     "lockedName": "Verifizierter Lieferant",
     "thisSupplier": "diesen Lieferanten",
-    "factoryVideo": "Fabrikvideo"
+    "factoryVideo": "Fabrikvideo",
+    "declaredCertifications": "Certifications",
+    "declaredNoCopy": "Declared by the factory. A copy of the certificate has not been uploaded yet."
   },
   "legal": {
     "accessibility": {

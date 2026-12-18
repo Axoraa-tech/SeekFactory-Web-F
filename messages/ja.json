@@ -727,7 +727,9 @@
     "notVerified": "未認証",
     "lockedName": "認証済みサプライヤー",
     "thisSupplier": "このサプライヤー",
-    "factoryVideo": "工場動画"
+    "factoryVideo": "工場動画",
+    "declaredCertifications": "Certifications",
+    "declaredNoCopy": "Declared by the factory. A copy of the certificate has not been uploaded yet."
   },
   "legal": {
     "accessibility": {

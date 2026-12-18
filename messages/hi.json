@@ -727,7 +727,9 @@
     "notVerified": "सत्यापित नहीं",
     "lockedName": "सत्यापित सप्लायर",
     "thisSupplier": "इस सप्लायर",
-    "factoryVideo": "फ़ैक्टरी वीडियो"
+    "factoryVideo": "फ़ैक्टरी वीडियो",
+    "declaredCertifications": "Certifications",
+    "declaredNoCopy": "Declared by the factory. A copy of the certificate has not been uploaded yet."
   },
   "legal": {
     "accessibility": {

@@ -727,7 +727,9 @@
     "notVerified": "غير موثّق",
     "lockedName": "مورّد موثّق",
     "thisSupplier": "هذا المورّد",
-    "factoryVideo": "فيديو المصنع"
+    "factoryVideo": "فيديو المصنع",
+    "declaredCertifications": "Certifications",
+    "declaredNoCopy": "Declared by the factory. A copy of the certificate has not been uploaded yet."
   },
   "legal": {
     "accessibility": {

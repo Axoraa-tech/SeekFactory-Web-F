@@ -727,7 +727,9 @@
     "notVerified": "未认证",
     "lockedName": "认证供应商",
     "thisSupplier": "该供应商",
-    "factoryVideo": "工厂视频"
+    "factoryVideo": "工厂视频",
+    "declaredCertifications": "认证",
+    "declaredNoCopy": "由工厂声明，尚未上传证书副本。"
   },
   "legal": {
     "accessibility": {
