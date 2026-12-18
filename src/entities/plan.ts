@@ -50,8 +50,11 @@ export type FactoryPlanContent = {
   updatedBy?: string;
 };
 
-/** Any plan that is paid for with a payment proof: a buyer plan or a paid factory plan. */
-export type PaidPlanCode = BuyerPlanTier | Exclude<FactoryMembershipPlan, "basic">;
+/**
+ * Any plan that is paid for with a payment proof: a buyer plan or a factory plan (Basic only once
+ * its yearly fee is due).
+ */
+export type PaidPlanCode = BuyerPlanTier | FactoryMembershipPlan;
 
 /** A buyer's payment request for a paid plan, decided by an admin. */
 export type PlanPayment = {

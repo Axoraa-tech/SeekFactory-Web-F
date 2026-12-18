@@ -727,7 +727,9 @@
     "notVerified": "未认证",
     "lockedName": "认证供应商",
     "thisSupplier": "该供应商",
-    "factoryVideo": "工厂视频"
+    "factoryVideo": "工厂视频",
+    "declaredCertifications": "认证",
+    "declaredNoCopy": "由工厂声明，尚未上传证书副本。"
   },
   "legal": {
     "accessibility": {
@@ -1377,7 +1379,10 @@
       "chooseValidLimit": "请选择 1 到 1000 之间的数量。",
       "mustExceed": "请选择大于当前上限 {limit} 的数量。",
       "messageTooLong": "留言最多 1000 个字符。",
-      "close": "关闭"
+      "close": "关闭",
+      "videoLimitReachedTitle": "已达到视频数量上限",
+      "videoLimitReachedBody": "您的方案最多可发布 {limit} 个视频，您已发布 {count} 个。已发布的视频会继续展示。删除一个视频或升级方案即可继续发布。",
+      "seePlans": "查看方案"
     },
     "approval": {
       "pendingTitle": "账户审核通过前无法上传视频",

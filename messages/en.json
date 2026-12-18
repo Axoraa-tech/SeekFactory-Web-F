@@ -727,7 +727,9 @@
     "notVerified": "Not verified",
     "lockedName": "Verified supplier",
     "thisSupplier": "this supplier",
-    "factoryVideo": "Factory video"
+    "factoryVideo": "Factory video",
+    "declaredCertifications": "Certifications",
+    "declaredNoCopy": "Declared by the factory. A copy of the certificate has not been uploaded yet."
   },
   "legal": {
     "accessibility": {
@@ -1377,7 +1379,10 @@
       "chooseValidLimit": "Choose a limit between 1 and 1000.",
       "mustExceed": "Choose more than your current limit of {limit} products.",
       "messageTooLong": "Message must be at most 1000 characters.",
-      "close": "Close"
+      "close": "Close",
+      "videoLimitReachedTitle": "Video limit reached",
+      "videoLimitReachedBody": "Your plan allows {limit} videos and you have {count}. Your videos stay live. Delete a video or upgrade your plan to post more.",
+      "seePlans": "See plans"
     },
     "approval": {
       "pendingTitle": "Video uploads are locked until your account is approved",

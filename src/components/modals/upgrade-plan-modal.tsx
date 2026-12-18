@@ -97,11 +97,11 @@ export function UpgradePlanModal() {
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95 sm:rounded-[32px]"
+        className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl sm:max-h-[calc(100dvh-2.5rem)] border border-slate-200/90 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95 sm:rounded-[32px]"
       >
         {/* Top Header Banner (Logo Orange Theme) */}
         <div
-          className="relative overflow-hidden px-5 py-4 text-white sm:px-6 sm:py-4.5"
+          className="relative shrink-0 overflow-hidden px-5 py-4 text-white sm:px-6 sm:py-4.5"
           style={{
             background:
               "linear-gradient(135deg, #C2410C 0%, #EA580C 38%, #F26B21 72%, #FB923C 100%)",
@@ -135,7 +135,7 @@ export function UpgradePlanModal() {
         </div>
 
         {/* Benefits Grid */}
-        <div className="grid grid-cols-3 gap-2 px-5 py-2 sm:px-6 sm:py-2.5 bg-orange-50/70 border-b border-orange-100/90 text-[11px] sm:text-xs">
+        <div className="grid shrink-0 grid-cols-3 gap-2 px-5 py-2 sm:px-6 sm:py-2.5 bg-orange-50/70 border-b border-orange-100/90 text-[11px] sm:text-xs">
           <div className="flex items-center justify-center sm:justify-start gap-1.5 text-slate-700">
             <div className="h-6 w-6 rounded-md bg-orange-500/15 text-brand-orange flex items-center justify-center shrink-0">
               <Building2 className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ export function UpgradePlanModal() {
         </div>
 
         {/* Plan Content Section - Single-screen layout without scroll */}
-        <div className="p-4 sm:p-5 space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
           {step === "pay" ? (
             <PlanPaymentStep
               planCode="pro"

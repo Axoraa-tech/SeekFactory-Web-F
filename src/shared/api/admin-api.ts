@@ -128,8 +128,25 @@ export interface AdminPlan {
 export interface AdminManufacturerPlan {
   code: "basic" | "premium" | "vip" | "strategic";
   name: string;
+  /** Yearly price in US dollars (Basic: the fee factories pay once the free places are taken). */
+  priceUsd: number;
+  /** 1000 means unlimited. */
+  productLimit: number;
+  /** Video seeks a factory on the plan may post; 1000 means unlimited. */
+  videoLimit?: number;
+  /** Basic only: approved factories that get the Basic listing free. */
+  freeSlots?: number;
+  /** Basic only: approved factories so far. */
+  freeSlotsUsed?: number;
+}
+
+/** What an admin saves for a factory plan; limits of 1000 mean unlimited. */
+export interface AdminManufacturerPlanInput {
   priceUsd: number;
   productLimit: number;
+  videoLimit: number;
+  /** Basic only. */
+  freeSlots?: number;
 }
 
 export interface AdminBuyerPlan {
@@ -249,8 +266,9 @@ export const adminData = {
   buyerPlans: () => adminRequest<AdminBuyerPlan[]>("pricing/buyer-plans"),
   /** Factory membership plans (seller hub "Global Enterprise Membership Plans"): annual USD price. */
   manufacturerPlans: () => adminRequest<AdminManufacturerPlan[]>("pricing/manufacturer-plans"),
-  setManufacturerPlanPrice: (code: string, priceUsd: number) =>
-    adminRequest<void>(`pricing/manufacturer-plans/${code}`, { method: "PUT", body: JSON.stringify({ priceUsd }) }),
+  /** Price, product and video limits, and for Basic the free places. */
+  setManufacturerPlan: (code: string, plan: AdminManufacturerPlanInput) =>
+    adminRequest<void>(`pricing/manufacturer-plans/${code}`, { method: "PUT", body: JSON.stringify(plan) }),
   /** Factory plan text (cards, comparison table, remarks); null while the built-in text applies. */
   factoryPlanContent: () => adminRequest<FactoryPlanContent | null>("settings/factory-plan-content"),
   saveFactoryPlanContent: (content: FactoryPlanContent) =>

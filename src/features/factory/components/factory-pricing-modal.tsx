@@ -20,7 +20,13 @@ import { PlanPaymentStep } from "@/components/modals/plan-payment-step";
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
 import { RatesCredit } from "@/features/subscription";
 import type { FactoryMembershipPlan, FactoryPlanContent, PlanPayment } from "@/entities/plan";
-import { FACTORY_PLAN_ORDER, defaultFactoryPlanContent, factoryPlanFeatureCount, matrixCell } from "@/features/factory/plan-content";
+import {
+  FACTORY_PLAN_ORDER,
+  defaultFactoryPlanContent,
+  factoryPlanFeatureCount,
+  matrixCell,
+  type FactoryPlanNumbers,
+} from "@/features/factory/plan-content";
 
 export type FactoryPlanTier =
   | "basic"
@@ -45,10 +51,11 @@ const PLAN_NAME: Record<FactoryPlanTier, string> = {
 };
 /**
  * Built-in annual prices in US dollars, shown until the admin-set prices load (Admin > Pricing
- * Config). The backend prices the payment itself; this is for display.
+ * Config). The backend prices the payment itself; this is for display. Basic's is the yearly fee
+ * once the free places are taken.
  */
 const DEFAULT_PLAN_USD: Record<FactoryMembershipPlan, number> = {
-  basic: 0,
+  basic: 300,
   premium: 1000,
   vip: 10000,
   strategic: 20000,
@@ -77,17 +84,24 @@ type Props = {
   currentPlan?: FactoryMembershipPlan;
   /** Admin preview of unsaved plan text: shown instead of the saved text; choosing a plan does nothing. */
   previewContent?: FactoryPlanContent;
+  /**
+   * The Basic listing fee for this factory (from its usage): due once it is past the free places and
+   * has not paid this year; paidUntil when it has paid.
+   */
+  basicFee?: { due: boolean; paidUntil?: string | null };
 };
 
 /**
  * Factory membership plans. A paid plan is bought like a buyer plan: pay through the QR code,
  * upload the screenshot, and an admin activates the plan once the payment is confirmed.
  */
-export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", previewContent }: Props) {
+export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", previewContent, basicFee }: Props) {
   const tr = useTranslations();
   const tp = useTranslations("payment");
   const { formatConverted } = useRegionalSettings();
   const [planUsd, setPlanUsd] = useState<Record<FactoryMembershipPlan, number>>(DEFAULT_PLAN_USD);
+  /** Limits and free places the admin set, quoted by the built-in plan text. */
+  const [planNumbers, setPlanNumbers] = useState<FactoryPlanNumbers>({});
   const dollars = (usd: number) => `USD ${usd.toLocaleString("en-US")}`;
   /** Headline price: yuan at today's market rate ("¥71,234"); dollars until rates load. */
   const headlinePrice = (code: FactoryMembershipPlan) =>
@@ -132,6 +146,10 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
           for (const p of list) if (p.code in next && Number.isFinite(p.priceUsd)) next[p.code] = p.priceUsd;
           return next;
         });
+        const basic = list.find((p) => p.code === "basic");
+        const limits: NonNullable<FactoryPlanNumbers["limits"]> = {};
+        for (const p of list) limits[p.code] = { products: p.productLimit, videos: p.videoLimit };
+        setPlanNumbers({ basicUsd: basic?.priceUsd, freeSlots: basic?.freeSlots, limits });
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -152,14 +170,23 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
 
   if (!isOpen) return null;
 
-  /** Basic listing renewal after the free first year (USD 300), shown in yuan. */
-  const renewalYuan = formatConverted(300, "USD", "CNY");
+  /** Basic listing's yearly fee (admin-set), shown in yuan. */
+  const renewalYuan = formatConverted(planUsd.basic, "USD", "CNY");
   const latestPayment = payments[0];
   const pendingPayment = latestPayment?.status === "PENDING" ? latestPayment : undefined;
   const rejectedPayment = latestPayment?.status === "REJECTED" ? latestPayment : undefined;
   const currentRank = PLAN_ORDER.indexOf(currentPlan);
+  // This factory pays for its Basic listing: past the free places (due), or already paid this year
+  const basicPaidUntil = basicFee?.paidUntil ? new Date(basicFee.paidUntil) : null;
+  const basicPaid = !!basicPaidUntil && basicPaidUntil.getTime() > Date.now();
+  const basicDue = !previewContent && currentPlan === "basic" && !!basicFee?.due && planUsd.basic > 0;
+  const basicCharged = !previewContent && currentPlan === "basic" && planUsd.basic > 0 && (basicDue || basicPaid);
+  /** Whether a card's headline shows its yearly price (Basic only for factories that pay for it). */
+  const showsPrice = (code: FactoryMembershipPlan) => (code === "basic" ? basicCharged : planUsd[code] > 0);
 
-  const content = previewContent ?? savedContent ?? defaultFactoryPlanContent(renewalYuan);
+  // A factory that pays for Basic gets the built-in wording without the free first year
+  const content = previewContent ?? savedContent
+    ?? defaultFactoryPlanContent(renewalYuan, basicCharged ? { ...planNumbers, freeSlots: 0 } : planNumbers);
   const tiers = PLAN_ORDER.map((code) => {
     const copy = content.plans[code];
     return {
@@ -167,7 +194,7 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
       title: copy.title,
       titleCn: copy.titleCn ?? "",
       badge: copy.badge ?? "",
-      period: copy.period ?? "",
+      period: code === "basic" && basicCharged ? "/ Year (年费)" : copy.period ?? "",
       price: code === "basic" ? (formatConverted(1, "USD", "CNY") ? "¥0" : "$0") : dollars(planUsd[code]),
       priceDetail: copy.priceDetail ?? "",
       priceDetailCn: copy.priceDetailCn ?? "",
@@ -176,10 +203,12 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
     };
   });
 
-  // A paid plan above the current one opens the QR payment step; nothing changes until an admin approves
+  // A paid plan above the current one, or the Basic fee once it is due, opens the QR payment step;
+  // nothing changes until an admin approves
   const handleSelect = (tierId: FactoryPlanTier, title: string) => {
     const code = PLAN_CODE[tierId];
-    if (previewContent || code === "basic" || PLAN_ORDER.indexOf(code) <= currentRank || pendingPayment) return;
+    if (previewContent || pendingPayment) return;
+    if (code === "basic" ? !basicDue : PLAN_ORDER.indexOf(code) <= currentRank) return;
     setNotice(null);
     setPaying({ code, title });
   };
@@ -273,7 +302,7 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
           {paying && (
             <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <PlanPaymentStep
-                planCode={paying.code as Exclude<FactoryMembershipPlan, "basic">}
+                planCode={paying.code}
                 planName={paying.title}
                 amountLabel={paymentAmount(paying.code)}
                 region="china"
@@ -332,11 +361,11 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
                       <div className="pt-2">
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black text-slate-900 tracking-tight">
-                            {planUsd[PLAN_CODE[t.id]] > 0 ? headlinePrice(PLAN_CODE[t.id]) : t.price}
+                            {showsPrice(PLAN_CODE[t.id]) ? headlinePrice(PLAN_CODE[t.id]) : t.price}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500">{t.period}</span>
                         </div>
-                        {planUsd[PLAN_CODE[t.id]] > 0 && dollarLine(PLAN_CODE[t.id]) && (
+                        {showsPrice(PLAN_CODE[t.id]) && dollarLine(PLAN_CODE[t.id]) && (
                           <p className="text-xs font-bold text-brand-orange mt-0.5" title="Annual price in US dollars; yuan at today's market rate">
                             ≈ {dollarLine(PLAN_CODE[t.id])} / Year
                           </p>
@@ -351,20 +380,28 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
                       <button
                         type="button"
                         onClick={() => handleSelect(t.id, t.title)}
-                        disabled={isSelected || isIncluded || !!pendingPayment || t.id === "basic"}
+                        disabled={
+                          t.id === "basic"
+                            ? !basicDue || !!pendingPayment
+                            : isSelected || isIncluded || !!pendingPayment
+                        }
                         className={cn(
                           "sf-btn-commit w-full py-2.5 px-4 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer disabled:cursor-default disabled:active:scale-100",
-                          t.btnClass,
+                          t.id === "basic" && basicDue && !pendingPayment ? PLAN_LOOK.vip.btnClass : t.btnClass,
                           (isIncluded || (!!pendingPayment && !isPendingPlan && !isSelected)) && "opacity-60"
                         )}
                       >
-                        {isSelected
-                          ? "Current Plan (当前方案)"
-                          : isPendingPlan
-                            ? `${tp("underReviewTitle")}`
-                            : isIncluded || t.id === "basic"
-                              ? "Included (已包含)"
-                              : `Choose ${t.title}`}
+                        {isPendingPlan
+                          ? `${tp("underReviewTitle")}`
+                          : t.id === "basic" && basicDue
+                            ? "Pay Basic listing fee (支付年费)"
+                            : isSelected
+                              ? t.id === "basic" && basicPaid && basicPaidUntil
+                                ? `Paid until ${basicPaidUntil.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} (已付费)`
+                                : "Current Plan (当前方案)"
+                              : isIncluded || t.id === "basic"
+                                ? "Included (已包含)"
+                                : `Choose ${t.title}`}
                       </button>
                     </div>
 
@@ -418,7 +455,7 @@ export function FactoryPricingModal({ isOpen, onClose, currentPlan = "basic", pr
                         <th key={code} className={cn("py-3.5 px-3 font-bold text-center", MATRIX_LOOK[code].head)}>
                           {content.plans[code].title}
                           <span className={cn("block text-[10px] font-normal", MATRIX_LOOK[code].sub)}>
-                            {code === "basic" ? content.plans.basic.titleCn : `${headlinePrice(code)} / Yr`}
+                            {code === "basic" && !basicCharged ? content.plans.basic.titleCn : `${headlinePrice(code)} / Yr`}
                           </span>
                         </th>
                       ))}
