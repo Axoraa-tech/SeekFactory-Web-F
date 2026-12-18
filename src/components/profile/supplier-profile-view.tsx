@@ -657,7 +657,7 @@ export function SupplierProfileView({
 
               {declaredOnly.length > 0 && (
                 <Card className="p-5">
-                  <h3 className="text-sm font-bold text-slate-900">{t("supplier.declaredCertifications", "Certifications")}</h3>
+                  <h3 className="text-sm font-bold text-slate-900">{t("supplier.declaredCertifications")}</h3>
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {declaredOnly.map((name) => (
                       <li
@@ -670,7 +670,7 @@ export function SupplierProfileView({
                     ))}
                   </ul>
                   <p className="mt-2 text-[11px] text-slate-500">
-                    {t("supplier.declaredNoCopy", "Declared by the factory. A copy of the certificate has not been uploaded yet.")}
+                    {t("supplier.declaredNoCopy")}
                   </p>
                 </Card>
               )}
