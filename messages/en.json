@@ -189,7 +189,8 @@
       "forManufacturers": "For manufacturers",
       "factoryHome": "Factory home",
       "getTheSeekfactoryApp": "Get the SeekFactory app",
-      "more": "More"
+      "more": "More",
+      "deleteAccount": "Delete account"
     },
     "mobileNav": {
       "chats": "Chats",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "Placeholder privacy notice for the FE demo.",
-      "body": "SeekFactory will store account, inquiry, and factory profile data on the production backend. This mock does not send data to a server. China-region processing will follow local requirements when the API ships."
+      "body": "SeekFactory will store account, inquiry, and factory profile data on the production backend. This mock does not send data to a server. China-region processing will follow local requirements when the API ships.",
+      "deleteAccountLink": "To delete your account and its data, see <link>how to delete your account</link>."
     },
     "terms": {
       "description": "Placeholder for SeekFactory terms. Legal copy comes later.",
       "body": "By joining SeekFactory you agree to use the marketplace to source or supply industrial machinery in good faith. This page is a frontend stub until counsel provides the live agreement."
+    },
+    "deleteAccount": {
+      "title": "Delete your SeekFactory account",
+      "description": "How to delete your SeekFactory account and the personal data linked to it.",
+      "appTitle": "In the SeekFactory app",
+      "appBody": "Open Settings > Delete account and confirm. Your account is deleted straight away and you are signed out on every device.",
+      "webTitle": "On the website",
+      "webBody": "Sign in, open <profile>your profile</profile> (buyers) or the <hub>Seller Hub profile tab</hub> (manufacturers), and choose Delete account.",
+      "confirmTitle": "Confirm with your password or DELETE",
+      "confirmBody": "To confirm, enter your account password. If you sign in with Google or a phone number and have no password, type DELETE instead.",
+      "emailTitle": "If you can't sign in",
+      "emailBody": "Email <mail>{email}</mail> from the email address on your account and ask us to delete it. We may ask you to confirm that the account is yours, and we will reply once it has been deleted.",
+      "deletedTitle": "What is deleted",
+      "deleted1": "Your profile and personal details, such as your name, email address, phone number and photo",
+      "deleted2": "Your saved items and likes",
+      "deleted3": "The factories you follow, your cart and your notifications",
+      "deleted4": "For manufacturers: the factory profile, its products and seeks are removed from the marketplace",
+      "keptTitle": "What is kept",
+      "keptBody": "Past chats and orders stay visible to the other party, with you shown as \"Deleted user\", so their records stay complete. Open orders and RFQs are cancelled.",
+      "permanent": "Deleting your account is permanent and can't be undone."
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "Verify Your Factory | SeekFactory Seller Hub"
+    },
+    "deleteAccount": {
+      "title": "Delete your account"
     }
   },
   "regional": {

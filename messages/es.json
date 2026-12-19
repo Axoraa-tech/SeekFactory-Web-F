@@ -189,7 +189,8 @@
       "forManufacturers": "Para fabricantes",
       "factoryHome": "Inicio de fábrica",
       "getTheSeekfactoryApp": "Descarga la app de SeekFactory",
-      "more": "Más"
+      "more": "Más",
+      "deleteAccount": "Eliminar cuenta"
     },
     "mobileNav": {
       "chats": "Chats",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "Aviso de privacidad provisional para la demo del frontend.",
-      "body": "SeekFactory almacenará los datos de cuenta, consultas y perfiles de fábrica en el backend de producción. Esta simulación no envía datos a ningún servidor. El procesamiento en la región de China seguirá los requisitos locales cuando se lance la API."
+      "body": "SeekFactory almacenará los datos de cuenta, consultas y perfiles de fábrica en el backend de producción. Esta simulación no envía datos a ningún servidor. El procesamiento en la región de China seguirá los requisitos locales cuando se lance la API.",
+      "deleteAccountLink": "Para eliminar tu cuenta y sus datos, consulta <link>cómo eliminar tu cuenta</link>."
     },
     "terms": {
       "description": "Página provisional para los términos de SeekFactory. El texto legal llegará más adelante.",
       "body": "Al unirte a SeekFactory aceptas usar el marketplace para comprar o suministrar maquinaria industrial de buena fe. Esta página es un borrador del frontend hasta que el equipo legal proporcione el acuerdo definitivo."
+    },
+    "deleteAccount": {
+      "title": "Eliminar tu cuenta de SeekFactory",
+      "description": "Cómo eliminar tu cuenta de SeekFactory y los datos personales vinculados a ella.",
+      "appTitle": "En la app de SeekFactory",
+      "appBody": "Abre Ajustes > Eliminar cuenta y confirma. Tu cuenta se elimina en el acto y se cierra tu sesión en todos los dispositivos.",
+      "webTitle": "En el sitio web",
+      "webBody": "Inicia sesión, abre <profile>tu perfil</profile> (compradores) o la <hub>pestaña de perfil del Seller Hub</hub> (fabricantes) y elige Eliminar cuenta.",
+      "confirmTitle": "Confirma con tu contraseña o con DELETE",
+      "confirmBody": "Para confirmar, escribe la contraseña de tu cuenta. Si inicias sesión con Google o con un número de teléfono y no tienes contraseña, escribe DELETE.",
+      "emailTitle": "Si no puedes iniciar sesión",
+      "emailBody": "Escribe a <mail>{email}</mail> desde el correo electrónico de tu cuenta y pídenos que la eliminemos. Puede que te pidamos confirmar que la cuenta es tuya, y te responderemos cuando se haya eliminado.",
+      "deletedTitle": "Qué se elimina",
+      "deleted1": "Tu perfil y tus datos personales, como tu nombre, correo electrónico, número de teléfono y foto",
+      "deleted2": "Tus elementos guardados y tus me gusta",
+      "deleted3": "Las fábricas que sigues, tu carrito y tus notificaciones",
+      "deleted4": "Para fabricantes: el perfil de fábrica, sus productos y seeks se retiran del marketplace",
+      "keptTitle": "Qué se conserva",
+      "keptBody": "Los chats y pedidos anteriores siguen visibles para la otra parte, donde aparecerás como \"Usuario eliminado\", para que sus registros sigan completos. Los pedidos y RFQ abiertos se cancelan.",
+      "permanent": "La eliminación de la cuenta es permanente y no se puede deshacer."
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "Verifica tu fábrica | Centro de vendedores SeekFactory"
+    },
+    "deleteAccount": {
+      "title": "Eliminar tu cuenta"
     }
   },
   "regional": {

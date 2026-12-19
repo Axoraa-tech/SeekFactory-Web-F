@@ -189,7 +189,8 @@
       "forManufacturers": "Pour les fabricants",
       "factoryHome": "Accueil usine",
       "getTheSeekfactoryApp": "Télécharger l'app SeekFactory",
-      "more": "Plus"
+      "more": "Plus",
+      "deleteAccount": "Supprimer le compte"
     },
     "mobileNav": {
       "chats": "Discussions",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "Avis de confidentialité provisoire pour la démo front-end.",
-      "body": "SeekFactory stockera les données de compte, de demandes et de profil d'usine sur le serveur de production. Cette maquette n'envoie aucune donnée à un serveur. Le traitement dans la région Chine respectera les exigences locales lors de la mise en service de l'API."
+      "body": "SeekFactory stockera les données de compte, de demandes et de profil d'usine sur le serveur de production. Cette maquette n'envoie aucune donnée à un serveur. Le traitement dans la région Chine respectera les exigences locales lors de la mise en service de l'API.",
+      "deleteAccountLink": "Pour supprimer votre compte et ses données, consultez <link>comment supprimer votre compte</link>."
     },
     "terms": {
       "description": "Version provisoire des conditions de SeekFactory. Le texte juridique sera fourni ultérieurement.",
       "body": "En rejoignant SeekFactory, vous vous engagez à utiliser la marketplace de bonne foi pour acheter ou fournir des machines industrielles. Cette page est provisoire jusqu'à ce que nos conseillers juridiques fournissent les conditions définitives."
+    },
+    "deleteAccount": {
+      "title": "Supprimer votre compte SeekFactory",
+      "description": "Comment supprimer votre compte SeekFactory et les données personnelles qui y sont liées.",
+      "appTitle": "Dans l'application SeekFactory",
+      "appBody": "Ouvrez Paramètres > Supprimer le compte et confirmez. Votre compte est supprimé immédiatement et vous êtes déconnecté de tous vos appareils.",
+      "webTitle": "Sur le site web",
+      "webBody": "Connectez-vous, ouvrez <profile>votre profil</profile> (acheteurs) ou l’<hub>onglet Profil du Seller Hub</hub> (fabricants), puis choisissez Supprimer le compte.",
+      "confirmTitle": "Confirmer avec votre mot de passe ou DELETE",
+      "confirmBody": "Pour confirmer, saisissez le mot de passe de votre compte. Si vous vous connectez avec Google ou un numéro de téléphone et n'avez pas de mot de passe, saisissez DELETE à la place.",
+      "emailTitle": "Si vous ne pouvez pas vous connecter",
+      "emailBody": "Écrivez à <mail>{email}</mail> depuis l'adresse e-mail de votre compte pour nous demander de le supprimer. Nous pourrons vous demander de confirmer que le compte vous appartient, et nous vous répondrons une fois la suppression effectuée.",
+      "deletedTitle": "Ce qui est supprimé",
+      "deleted1": "Votre profil et vos informations personnelles, comme votre nom, votre adresse e-mail, votre numéro de téléphone et votre photo",
+      "deleted2": "Vos éléments enregistrés et vos mentions J'aime",
+      "deleted3": "Les usines que vous suivez, votre panier et vos notifications",
+      "deleted4": "Pour les fabricants : le profil d'usine, ses produits et ses seeks sont retirés de la marketplace",
+      "keptTitle": "Ce qui est conservé",
+      "keptBody": "Les discussions et commandes passées restent visibles par l'autre partie, qui vous verra comme « Utilisateur supprimé », afin que ses dossiers restent complets. Les commandes et RFQ en cours sont annulées.",
+      "permanent": "La suppression du compte est définitive et ne peut pas être annulée."
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "Vérifiez votre usine | Espace vendeur SeekFactory"
+    },
+    "deleteAccount": {
+      "title": "Supprimer votre compte"
     }
   },
   "regional": {

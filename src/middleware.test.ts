@@ -33,6 +33,14 @@ describe("admin session isolation", () => {
     expect(refreshTokens).not.toHaveBeenCalled();
   });
 
+  it("lets a signed-out visitor open the public legal pages", async () => {
+    for (const path of ["/legal/delete-account", "/legal/privacy"]) {
+      const response = await middleware(new NextRequest(`https://web.example${path}`));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  });
+
   it.each(["/profile", "/factory?tab=products"])("still refreshes the selected session on %s", async (path) => {
     const seller = path.startsWith("/factory");
     const prefix = seller ? "sf-seller" : "sf";
