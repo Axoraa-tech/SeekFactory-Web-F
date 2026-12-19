@@ -212,6 +212,8 @@ export type AdminAlertSettings = {
   newManufacturer: boolean;
   newContent: boolean;
   newPayment: boolean;
+  /** Someone reported content or an account. Absent from older backends. */
+  newReport?: boolean;
   updatedAt?: string | null;
 };
 
