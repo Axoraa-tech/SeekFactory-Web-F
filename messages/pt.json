@@ -189,7 +189,8 @@
       "forManufacturers": "Para fabricantes",
       "factoryHome": "Início da fábrica",
       "getTheSeekfactoryApp": "Baixe o app SeekFactory",
-      "more": "Mais"
+      "more": "Mais",
+      "deleteAccount": "Excluir conta"
     },
     "mobileNav": {
       "chats": "Chats",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "Aviso de privacidade provisório para a demonstração do front-end.",
-      "body": "A SeekFactory armazenará dados de conta, consultas e perfis de fábrica no back-end de produção. Esta simulação não envia dados a nenhum servidor. O processamento na região da China seguirá os requisitos locais quando a API for lançada."
+      "body": "A SeekFactory armazenará dados de conta, consultas e perfis de fábrica no back-end de produção. Esta simulação não envia dados a nenhum servidor. O processamento na região da China seguirá os requisitos locais quando a API for lançada.",
+      "deleteAccountLink": "Para excluir sua conta e os dados dela, veja <link>como excluir sua conta</link>."
     },
     "terms": {
       "description": "Espaço reservado para os termos da SeekFactory. O texto jurídico virá depois.",
       "body": "Ao entrar na SeekFactory, você concorda em usar o marketplace para comprar ou fornecer máquinas industriais de boa-fé. Esta página é provisória até que a assessoria jurídica forneça o contrato definitivo."
+    },
+    "deleteAccount": {
+      "title": "Excluir sua conta SeekFactory",
+      "description": "Como excluir sua conta SeekFactory e os dados pessoais vinculados a ela.",
+      "appTitle": "No app SeekFactory",
+      "appBody": "Abra Configurações > Excluir conta e confirme. Sua conta é excluída na hora e sua sessão é encerrada em todos os dispositivos.",
+      "webTitle": "No site",
+      "webBody": "Entre, abra <profile>seu perfil</profile> (compradores) ou a <hub>aba de perfil do Seller Hub</hub> (fabricantes) e escolha Excluir conta.",
+      "confirmTitle": "Confirme com sua senha ou com DELETE",
+      "confirmBody": "Para confirmar, digite a senha da sua conta. Se você entra com Google ou com um número de telefone e não tem senha, digite DELETE.",
+      "emailTitle": "Se você não consegue entrar",
+      "emailBody": "Envie um e-mail para <mail>{email}</mail> a partir do endereço de e-mail da sua conta pedindo a exclusão. Podemos pedir que você confirme que a conta é sua, e responderemos quando ela for excluída.",
+      "deletedTitle": "O que é excluído",
+      "deleted1": "Seu perfil e seus dados pessoais, como nome, endereço de e-mail, número de telefone e foto",
+      "deleted2": "Seus itens salvos e curtidas",
+      "deleted3": "As fábricas que você segue, seu carrinho e suas notificações",
+      "deleted4": "Para fabricantes: o perfil da fábrica, seus produtos e seeks são removidos do marketplace",
+      "keptTitle": "O que é mantido",
+      "keptBody": "Chats e pedidos anteriores continuam visíveis para a outra parte, onde você aparece como \"Usuário excluído\", para que os registros dela continuem completos. Pedidos e RFQs em aberto são cancelados.",
+      "permanent": "A exclusão da conta é permanente e não pode ser desfeita."
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "Verifique sua fábrica | Central do Vendedor SeekFactory"
+    },
+    "deleteAccount": {
+      "title": "Excluir sua conta"
     }
   },
   "regional": {

@@ -189,7 +189,8 @@
       "forManufacturers": "面向制造商",
       "factoryHome": "工厂主页",
       "getTheSeekfactoryApp": "下载 SeekFactory 应用",
-      "more": "更多"
+      "more": "更多",
+      "deleteAccount": "注销账号"
     },
     "mobileNav": {
       "chats": "聊天",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "前端演示版的临时隐私声明。",
-      "body": "SeekFactory 将在正式版后端存储账户、询盘和工厂资料数据。本演示版不会向服务器发送数据。API 上线后，中国区的数据处理将遵循当地法规要求。"
+      "body": "SeekFactory 将在正式版后端存储账户、询盘和工厂资料数据。本演示版不会向服务器发送数据。API 上线后，中国区的数据处理将遵循当地法规要求。",
+      "deleteAccountLink": "如需注销账号并删除相关数据，请查看<link>注销账号说明</link>。"
     },
     "terms": {
       "description": "SeekFactory 条款的占位页面，正式法律文本稍后提供。",
       "body": "加入 SeekFactory 即表示你同意本着诚信原则，使用本平台采购或供应工业机械。在法律顾问提供正式协议之前，本页面为前端临时页面。"
+    },
+    "deleteAccount": {
+      "title": "注销 SeekFactory 账号",
+      "description": "如何注销您的 SeekFactory 账号，并删除与之关联的个人数据。",
+      "appTitle": "在 SeekFactory App 中",
+      "appBody": "打开“设置 > 注销账号”并确认。账号会立即注销，您也会在所有设备上退出登录。",
+      "webTitle": "在网站上",
+      "webBody": "登录后，打开<profile>个人资料页</profile>（采购商）或<hub>卖家中心的资料页</hub>（制造商），然后选择“注销账号”。",
+      "confirmTitle": "使用密码或 DELETE 确认",
+      "confirmBody": "确认时请输入账号密码。如果您使用 Google 或手机号登录且没有设置密码，请改为输入 DELETE。",
+      "emailTitle": "无法登录时",
+      "emailBody": "请使用账号绑定的邮箱发送邮件至 <mail>{email}</mail>，申请注销账号。我们可能会请您确认账号归属，注销完成后会回复您。",
+      "deletedTitle": "会被删除的内容",
+      "deleted1": "您的个人资料和个人信息，例如姓名、邮箱地址、手机号和头像",
+      "deleted2": "您收藏和点赞的内容",
+      "deleted3": "您关注的工厂、购物车和通知",
+      "deleted4": "制造商：工厂主页及其产品和视频将从平台下架",
+      "keptTitle": "会被保留的内容",
+      "keptBody": "过往的聊天和订单仍对对方可见，您将显示为“已注销用户”，以保证对方的记录完整。进行中的订单和询盘将被取消。",
+      "permanent": "账号注销后将永久生效，无法恢复。"
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "认证你的工厂 | SeekFactory 卖家中心"
+    },
+    "deleteAccount": {
+      "title": "注销账号"
     }
   },
   "regional": {

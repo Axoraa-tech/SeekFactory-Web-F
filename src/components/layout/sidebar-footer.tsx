@@ -57,6 +57,7 @@ export function SidebarFooter() {
             { href: "/legal/privacy", label: t("layout.footer.privacyPolicy") },
             { href: "/legal/terms", label: t("layout.footer.userAgreement") },
             { href: "/legal/cookies", label: t("layout.footer.cookiePolicy") },
+            { href: "/legal/delete-account", label: t("layout.footer.deleteAccount") },
           ]}
         />
         <Link href="/legal/cookies" className="hover:text-brand-blue hover:underline">

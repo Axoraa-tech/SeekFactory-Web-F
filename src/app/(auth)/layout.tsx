@@ -29,6 +29,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <Link href="/legal/terms">{t("layout.footer.userAgreement")}</Link>
         <Link href="/legal/privacy">{t("layout.footer.privacyPolicy")}</Link>
         <Link href="/legal/cookies">{t("layout.footer.cookiePolicy")}</Link>
+        <Link href="/legal/delete-account">{t("layout.footer.deleteAccount")}</Link>
       </footer>
     </div>
   );

@@ -189,7 +189,8 @@
       "forManufacturers": "Für Hersteller",
       "factoryHome": "Fabrik-Startseite",
       "getTheSeekfactoryApp": "SeekFactory-App herunterladen",
-      "more": "Mehr"
+      "more": "Mehr",
+      "deleteAccount": "Konto löschen"
     },
     "mobileNav": {
       "chats": "Chats",
@@ -744,11 +745,32 @@
     },
     "privacy": {
       "description": "Vorläufiger Datenschutzhinweis für die Frontend-Demo.",
-      "body": "SeekFactory wird Konto-, Anfrage- und Fabrikprofildaten im Produktiv-Backend speichern. Diese Demo sendet keine Daten an einen Server. Die Verarbeitung in der Region China erfolgt nach den lokalen Vorgaben, sobald die API verfügbar ist."
+      "body": "SeekFactory wird Konto-, Anfrage- und Fabrikprofildaten im Produktiv-Backend speichern. Diese Demo sendet keine Daten an einen Server. Die Verarbeitung in der Region China erfolgt nach den lokalen Vorgaben, sobald die API verfügbar ist.",
+      "deleteAccountLink": "Wie Sie Ihr Konto und Ihre Daten löschen, erfahren Sie unter <link>Konto löschen</link>."
     },
     "terms": {
       "description": "Platzhalter für die SeekFactory-Nutzungsbedingungen. Der rechtliche Text folgt später.",
       "body": "Mit Ihrer Registrierung bei SeekFactory verpflichten Sie sich, den Marktplatz in gutem Glauben zur Beschaffung oder Lieferung von Industriemaschinen zu nutzen. Diese Seite ist ein Frontend-Platzhalter, bis die Rechtsberatung die gültige Vereinbarung bereitstellt."
+    },
+    "deleteAccount": {
+      "title": "SeekFactory-Konto löschen",
+      "description": "So löschen Sie Ihr SeekFactory-Konto und die damit verbundenen personenbezogenen Daten.",
+      "appTitle": "In der SeekFactory-App",
+      "appBody": "Öffnen Sie Einstellungen > Konto löschen und bestätigen Sie. Ihr Konto wird sofort gelöscht und Sie werden auf allen Geräten abgemeldet.",
+      "webTitle": "Auf der Website",
+      "webBody": "Melden Sie sich an, öffnen Sie <profile>Ihr Profil</profile> (Käufer) oder den <hub>Profil-Tab im Seller Hub</hub> (Hersteller) und wählen Sie „Konto löschen“.",
+      "confirmTitle": "Mit Passwort oder DELETE bestätigen",
+      "confirmBody": "Geben Sie zur Bestätigung Ihr Kontopasswort ein. Wenn Sie sich mit Google oder einer Telefonnummer anmelden und kein Passwort haben, geben Sie stattdessen DELETE ein.",
+      "emailTitle": "Wenn Sie sich nicht anmelden können",
+      "emailBody": "Schreiben Sie von der E-Mail-Adresse Ihres Kontos an <mail>{email}</mail> und bitten Sie um die Löschung. Wir bitten Sie gegebenenfalls zu bestätigen, dass das Konto Ihnen gehört, und antworten, sobald es gelöscht ist.",
+      "deletedTitle": "Was gelöscht wird",
+      "deleted1": "Ihr Profil und Ihre persönlichen Angaben wie Name, E-Mail-Adresse, Telefonnummer und Foto",
+      "deleted2": "Ihre gespeicherten Inhalte und Likes",
+      "deleted3": "Die Fabriken, denen Sie folgen, Ihr Warenkorb und Ihre Benachrichtigungen",
+      "deleted4": "Für Hersteller: Das Fabrikprofil sowie dessen Produkte und Seeks werden vom Marktplatz entfernt",
+      "keptTitle": "Was erhalten bleibt",
+      "keptBody": "Frühere Chats und Bestellungen bleiben für die Gegenseite sichtbar, wobei Sie als „Gelöschter Nutzer“ angezeigt werden, damit deren Unterlagen vollständig bleiben. Offene Bestellungen und RFQs werden storniert.",
+      "permanent": "Das Löschen Ihres Kontos ist endgültig und kann nicht rückgängig gemacht werden."
     }
   },
   "auth": {
@@ -1668,6 +1690,9 @@
     },
     "verifyFactory": {
       "title": "Fabrik verifizieren | SeekFactory Verkäufer-Hub"
+    },
+    "deleteAccount": {
+      "title": "Konto löschen"
     }
   },
   "regional": {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { useTranslations } from "next-intl";
@@ -15,6 +16,15 @@ export default function PrivacyPage() {
       <PageHeader title={t("layout.footer.privacyPolicy")} description={t("legal.privacy.description")} />
       <p className="text-sm leading-relaxed text-ink-muted">
         {t("legal.privacy.body")}
+      </p>
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+        {t.rich("legal.privacy.deleteAccountLink", {
+          link: (chunks) => (
+            <Link href="/legal/delete-account" className="font-semibold text-brand-blue hover:underline">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     </Card>
   );

@@ -5,11 +5,12 @@ import { Loader2, Mail, Save, Send } from "lucide-react";
 import { adminData, type AdminAlertSettings } from "@/shared/api/admin-api";
 import { useToast } from "@/features/admin/ui";
 
-const EVENTS: { key: keyof Pick<AdminAlertSettings, "newManufacturer" | "newUser" | "newContent" | "newPayment">; label: string; hint: string }[] = [
+const EVENTS: { key: keyof Pick<AdminAlertSettings, "newManufacturer" | "newUser" | "newContent" | "newPayment" | "newReport">; label: string; hint: string }[] = [
   { key: "newManufacturer", label: "New manufacturer", hint: "Registered and waiting for your approval" },
   { key: "newUser", label: "New buyer", hint: "Someone signed up as a buyer" },
   { key: "newContent", label: "New content", hint: "A manufacturer added a product or a seek" },
   { key: "newPayment", label: "New payment", hint: "A plan payment is waiting for review" },
+  { key: "newReport", label: "New report", hint: "Someone reported content or an account (review within 24 hours)" },
 ];
 
 /** Recipients as typed (one per line or comma separated) -> list. */
@@ -123,7 +124,7 @@ export function EmailAlerts() {
               <label key={ev.key} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50">
                 <input
                   type="checkbox"
-                  checked={draft[ev.key]}
+                  checked={draft[ev.key] ?? true}
                   onChange={(e) => setDraft({ ...draft, [ev.key]: e.target.checked })}
                   className="mt-0.5 h-4 w-4 accent-orange-500"
                 />

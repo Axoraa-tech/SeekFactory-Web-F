@@ -115,6 +115,31 @@ export interface AdminProductLimitRequestRow {
   reviewedBy?: string; reviewedAt?: string; createdAt?: string;
 }
 
+export type ReportTargetType = "SEEK" | "PRODUCT" | "COMMENT" | "MESSAGE" | "MANUFACTURER" | "USER";
+export type ReportReason = "SPAM" | "SCAM" | "OFFENSIVE" | "INAPPROPRIATE" | "IP" | "OTHER";
+export type ReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+
+/** A user's report of objectionable content or an account, as admins review it. */
+export interface AdminReportRow {
+  id: string; targetType: ReportTargetType; targetId: string;
+  /** Comment or message text, seek title, product name, factory or user name. */
+  targetPreview?: string;
+  /** False once the content is gone (removed by an admin or its author). */
+  targetAvailable: boolean;
+  reason: ReportReason; details?: string;
+  reporterId: string; reporterName?: string; reporterEmail?: string;
+  reportedUserId?: string; reportedUserName?: string;
+  status: ReportStatus; adminNote?: string; action?: "NONE" | "CONTENT_REMOVED";
+  createdAt?: string; reviewedAt?: string; reviewedBy?: string;
+}
+
+/** removeContent only applies with RESOLVED. */
+export interface AdminReportDecision {
+  status: Exclude<ReportStatus, "OPEN">;
+  note?: string;
+  removeContent?: boolean;
+}
+
 export interface AdminRfq {
   id: string; referenceNumber: string; productName: string; quantity: string; unit?: string;
   targetPrice?: string; currency?: string; incoterm?: string; companyName?: string; details?: string;
@@ -187,6 +212,8 @@ export type AdminAlertSettings = {
   newManufacturer: boolean;
   newContent: boolean;
   newPayment: boolean;
+  /** Someone reported content or an account. Absent from older backends. */
+  newReport?: boolean;
   updatedAt?: string | null;
 };
 
@@ -248,6 +275,16 @@ export const adminData = {
     }),
   rejectProductLimitRequest: (id: string, note: string) =>
     adminRequest<void>(`product-limit-requests/${id}/reject`, { method: "PUT", body: JSON.stringify({ note }) }),
+
+  /** Reports of objectionable content and accounts (status OPEN|RESOLVED|DISMISSED|ALL, type = target type). */
+  reports: (query: ListQuery & { status?: string; type?: string }) =>
+    adminRequest<AdminPage<AdminReportRow>>("reports", { query }),
+  /** Resolving also resolves the other open reports on the same target. */
+  decideReport: (id: string, decision: AdminReportDecision) =>
+    adminRequest<AdminReportRow>(`reports/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ ...decision, note: decision.note || undefined }),
+    }),
 
   rfqs: (query: ListQuery & { status?: string }) =>
     adminRequest<AdminPage<AdminRfq>>("rfqs", { query }),
