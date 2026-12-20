@@ -81,10 +81,11 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             currentTier === "pro" && "ring-2 ring-brand-blue/30 border-brand-blue/40"
           )}
         >
-          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-0.5 text-[10px] font-black text-white uppercase tracking-wider shadow-sm">
-            {t("membership.mostPopular")}
-          </span>
           <div className="space-y-3">
+            {/* Inside the card: the glass panel clips anything placed above its edge */}
+            <span className="inline-block rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-0.5 text-[10px] font-black text-white uppercase tracking-wider shadow-sm">
+              {t("membership.mostPopular")}
+            </span>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-extrabold text-ink text-base">{t("membership.proSourcingLead")}</h3>
               {currentTier === "pro" && (
@@ -101,8 +102,8 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             <BilledAs billed={display.pro.billed} className="-mt-1 text-[11px] font-semibold text-ink-muted" />
             <ul className="space-y-2 text-xs text-ink font-medium">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />{" "}
-                <strong>{t("membership.unlimited")}</strong> {t("membership.customRfqsQuotes")}
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                <span><strong>{t("membership.unlimited")}</strong> {t("membership.customRfqsQuotes")}</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> {t("membership.priorityRfqDispatch4hQuotes")}
