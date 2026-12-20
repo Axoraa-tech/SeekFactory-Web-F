@@ -96,6 +96,8 @@ interface BuyerPlanContextValue {
   isSignedIn: boolean;
   isSupplierLocked: boolean;
   isUpgradeModalOpen: boolean;
+  /** The paid plan the buyer picked before the window opened (e.g. Enterprise on the profile); null: none. */
+  upgradeTarget: "pro" | "enterprise" | null;
   /** Saves the plan on the account (no payment is collected yet). Guests are sent to sign in. */
   upgradeTier: (tier: BuyerPlanTier) => Promise<UpgradeResult>;
   /** Called by the shell with the signed-in user's plan (null for guests). Manufacturers are never locked. */
@@ -126,6 +128,7 @@ export function BuyerPlanProvider({ children }: { children: React.ReactNode }) {
   const [plans, setPlans] = useState<BuyerPlan[]>([]);
   const [region, setRegionState] = useState<SubscriptionRegion>("india");
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
+  const [upgradeTarget, setUpgradeTarget] = useState<"pro" | "enterprise" | null>(null);
 
   // Prices are read again whenever they are about to be shown (the upgrade window opens, the buyer
   // comes back to the tab), so a price an admin just changed shows without reloading the page
@@ -181,6 +184,7 @@ export function BuyerPlanProvider({ children }: { children: React.ReactNode }) {
     // Paid plans are activated by an admin once a payment proof is approved, so every upgrade
     // button leads to the payment flow instead of switching the plan directly
     if (newTier !== "free") {
+      setUpgradeTarget(newTier);
       setIsUpgradeModalOpen(true);
       return { ok: false, message: "", redirected: true };
     }
@@ -196,6 +200,7 @@ export function BuyerPlanProvider({ children }: { children: React.ReactNode }) {
   }, [signedIn, router, t]);
 
   const openUpgradeModal = useCallback(() => {
+    setUpgradeTarget(null);
     setIsUpgradeModalOpen(true);
   }, []);
 
@@ -216,6 +221,7 @@ export function BuyerPlanProvider({ children }: { children: React.ReactNode }) {
         isSignedIn: signedIn,
         isSupplierLocked,
         isUpgradeModalOpen,
+        upgradeTarget,
         upgradeTier,
         syncPlan,
         openUpgradeModal,
@@ -239,6 +245,7 @@ export function useBuyerPlan(): BuyerPlanContextValue {
       isSignedIn: false,
       isSupplierLocked: true,
       isUpgradeModalOpen: false,
+      upgradeTarget: null,
       upgradeTier: async () => ({ ok: false, message: t("plans.plansAreUnavailable") }),
       syncPlan: () => {},
       openUpgradeModal: () => {},

@@ -22,11 +22,12 @@ import { PlanPaymentStep } from "./plan-payment-step";
 export function UpgradePlanModal() {
   const t = useTranslations();
   const tp = useTranslations("payment");
-  const { tier, region, isUpgradeModalOpen, closeUpgradeModal, upgradeTier, plans, isSignedIn } = useBuyerPlan();
+  const { tier, region, isUpgradeModalOpen, upgradeTarget, closeUpgradeModal, upgradeTier, plans, isSignedIn } = useBuyerPlan();
   const display = usePlanDisplay();
 
   const [upgradeFeedback, setUpgradeFeedback] = useState<string | null>(null);
   const [step, setStep] = useState<"plans" | "pay">("plans");
+  const [payPlan, setPayPlan] = useState<"pro" | "enterprise">("pro");
   const [payments, setPayments] = useState<PlanPayment[]>([]);
 
   const handleClose = useCallback((e?: React.SyntheticEvent) => {
@@ -54,7 +55,13 @@ export function UpgradePlanModal() {
   // Load the buyer's payment requests each time the modal opens, so a pending or rejected one shows
   useEffect(() => {
     if (!isUpgradeModalOpen) return;
-    setStep("plans");
+    // A plan picked elsewhere (profile Membership tab) opens straight on its payment step
+    if (upgradeTarget && isSignedIn) {
+      setPayPlan(upgradeTarget);
+      setStep("pay");
+    } else {
+      setStep("plans");
+    }
     if (!isSignedIn) return setPayments([]);
     let cancelled = false;
     getApi()
@@ -62,7 +69,7 @@ export function UpgradePlanModal() {
       .then((list) => { if (!cancelled) setPayments(list); })
       .catch(() => { if (!cancelled) setPayments([]); });
     return () => { cancelled = true; };
-  }, [isUpgradeModalOpen, isSignedIn]);
+  }, [isUpgradeModalOpen, isSignedIn, upgradeTarget]);
 
   if (!isUpgradeModalOpen) return null;
 
@@ -70,10 +77,13 @@ export function UpgradePlanModal() {
   const pendingPayment = latestPayment?.status === "PENDING" ? latestPayment : undefined;
   const rejectedPayment = latestPayment?.status === "REJECTED" ? latestPayment : undefined;
   const proPlan = plans.find((p) => p.code === "pro");
+  const enterprisePlan = plans.find((p) => p.code === "enterprise");
+  const payPlanName = payPlan === "enterprise" ? enterprisePlan?.name ?? "Enterprise" : proPlan?.name ?? "Pro";
 
   const handleUpgrade = async (targetTier: BuyerPlanTier) => {
     // Paid plans are bought with a payment proof, not switched on directly
     if (targetTier !== "free" && isSignedIn) {
+      setPayPlan(targetTier);
       setStep("pay");
       return;
     }
@@ -97,7 +107,7 @@ export function UpgradePlanModal() {
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl sm:max-h-[calc(100dvh-2.5rem)] border border-slate-200/90 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95 sm:rounded-[32px]"
+        className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl sm:max-h-[calc(100dvh-2.5rem)] border border-slate-200/90 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95 sm:rounded-[32px]"
       >
         {/* Top Header Banner (Logo Orange Theme) */}
         <div
@@ -160,9 +170,9 @@ export function UpgradePlanModal() {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
           {step === "pay" ? (
             <PlanPaymentStep
-              planCode="pro"
-              planName={proPlan?.name ?? "Pro"}
-              amountLabel={display.paymentLabel("pro")}
+              planCode={payPlan}
+              planName={payPlanName}
+              amountLabel={display.paymentLabel(payPlan)}
               region={region}
               onBack={() => setStep("plans")}
               onSubmitted={(payment) => {
@@ -195,7 +205,7 @@ export function UpgradePlanModal() {
           )}
 
           {/* Cards Grid with Equal Heights and Clean Alignment */}
-          <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 items-stretch">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 items-stretch">
             {/* Free Plan Card */}
             <div
               className={cn(
@@ -381,6 +391,61 @@ export function UpgradePlanModal() {
                       : region === "india"
                       ? t("membership.upgradeToPro", { planPriceLabel: display.buttonLabel("pro") })
                       : t("membership.upgradeToPro", { planPriceLabel: display.buttonLabel("pro") })}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
+            </div>
+
+            {/* Enterprise Plan */}
+            <div
+              className={cn(
+                "relative rounded-2xl border p-3.5 sm:p-4 transition-all flex flex-col justify-between shadow-2xs sm:col-span-2 lg:col-span-1",
+                tier === "enterprise" ? "border-amber-400 bg-amber-50/40" : "border-slate-200 bg-white hover:border-amber-300"
+              )}
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm tracking-tight">
+                    {enterprisePlan?.name ?? t("membership.enterpriseVip")}
+                  </h3>
+                  {tier === "enterprise" && (
+                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-bold text-white shadow-2xs">
+                      {t("membership.active")}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-1.5 pt-0.5">
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans">
+                    {display.enterprise.main}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-500"> / month</span>
+                </div>
+                <BilledAs billed={display.enterprise.billed} />
+                <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-700 pt-0.5">
+                  {[t("membership.allProBuyerFeaturesIncluded"), t("membership.thirdPartyOnSitePlant"),
+                    t("membership.customEscrowMilestoneContracts"), t("membership.n247PrioritySourcingHotline")].map((line) => (
+                    <li key={line} className="flex items-center gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pt-3 mt-auto">
+                <button
+                  type="button"
+                  disabled={upgradeFeedback !== null || !!pendingPayment || tier === "enterprise"}
+                  onClick={() => handleUpgrade("enterprise")}
+                  className="sf-btn-commit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-2 px-3 sm:px-4 text-xs font-bold text-white shadow-md transition-all hover:bg-black active:scale-[0.98] cursor-pointer disabled:opacity-75"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>
+                    {tier === "enterprise"
+                      ? t("membership.currentPlanActive")
+                      : pendingPayment
+                      ? tp("underReviewTitle")
+                      : t("membership.upgradeToEnterprise", { planPriceLabel: display.buttonLabel("enterprise") })}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
