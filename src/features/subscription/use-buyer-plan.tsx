@@ -24,6 +24,7 @@ interface SubscriptionPricing {
   regionName: string;        // "India" or "China"
   flag: string;              // "🇮🇳" or "🇨🇳"
   /** Raw prices in the region's currency (null until plans load), for showing local equivalents. */
+  freeAmount: number | null;
   proAmount: number | null;
   enterpriseAmount: number | null;
 }
@@ -36,7 +37,7 @@ const REGIONS: Record<SubscriptionRegion, Pick<SubscriptionPricing, "currencySym
 const trim = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 /** Display strings for the region, from the backend plan prices ("—" until they load). */
-function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): SubscriptionPricing {
+export function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): SubscriptionPricing {
   const meta = REGIONS[region];
   const price = (code: BuyerPlanTier) => {
     const plan = plans.find((p) => p.code === code);
@@ -50,6 +51,7 @@ function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): Subscript
   if (region === "india") {
     return {
       ...meta,
+      freeAmount: free,
       proAmount: pro,
       enterpriseAmount: enterprise,
       freePrice: free === null ? unknown : `₹${trim(free)}`,
@@ -63,6 +65,7 @@ function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): Subscript
   }
   return {
     ...meta,
+    freeAmount: free,
     proAmount: pro,
     enterpriseAmount: enterprise,
     freePrice: free === null ? unknown : `¥${trim(free)}`,
@@ -81,6 +84,16 @@ export function planPriceLabel(plans: BuyerPlan[], code: BuyerPlanTier, region: 
   if (!plan) return "—";
   if (region === "india") return `₹${trim(plan.priceInr)} (${trim(plan.priceInr)} Rs)`;
   return `${trim(plan.priceCny)} Yuan (¥${trim(plan.priceCny)})`;
+}
+
+/** The names the plans start with; while a plan keeps it, buyers see the translated name instead. */
+const DEFAULT_PLAN_NAMES: Record<BuyerPlanTier, string> = { free: "Free", pro: "Pro", enterprise: "Enterprise" };
+
+/** The name an admin gave the plan, or null while it still has its starting name (or plans have not loaded). */
+export function customPlanName(plans: BuyerPlan[], code: BuyerPlanTier): string | null {
+  const name = plans.find((p) => p.code === code)?.name?.trim();
+  if (!name || name.toLowerCase() === DEFAULT_PLAN_NAMES[code].toLowerCase()) return null;
+  return name;
 }
 
 /** `redirected` means the buyer was sent on to sign in or pay, so callers should not show an error. */

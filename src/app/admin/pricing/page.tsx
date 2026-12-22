@@ -7,7 +7,8 @@ import { AdminApiError, adminData, type AdminBuyerPlan } from "@/shared/api/admi
 import { Modal, PageHeader, Pill, useToast } from "@/features/admin/ui";
 import { FactoryPlansSection } from "./factory-plans-section";
 
-type Draft = { code: string; name: string; priceInr: string; priceCny: string };
+/** `title` is the name the plan had when the window opened; `name` is the one being typed. */
+type Draft = { code: string; title: string; name: string; priceInr: string; priceCny: string };
 
 const trim = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
@@ -33,6 +34,12 @@ export default function PricingConfigPage() {
 
   const save = async () => {
     if (!draft) return;
+    const name = draft.name.trim();
+    if (!name) return toast("error", "Enter a plan name");
+    // A cleared box would otherwise be read as 0
+    if (draft.priceInr.trim() === "" || draft.priceCny.trim() === "") {
+      return toast("error", "Enter both prices (0 for free)");
+    }
     const priceInr = Number(draft.priceInr);
     const priceCny = Number(draft.priceCny);
     if (![priceInr, priceCny].every((n) => Number.isFinite(n) && n >= 0)) {
@@ -40,8 +47,8 @@ export default function PricingConfigPage() {
     }
     setSaving(true);
     try {
-      await adminData.setBuyerPlanPrice(draft.code, { priceInr, priceCny });
-      toast("success", `${draft.name} price updated`);
+      await adminData.setBuyerPlan(draft.code, { name, priceInr, priceCny });
+      toast("success", `${name} plan updated`);
       setDraft(null);
       await load();
     } catch (err) {
@@ -85,21 +92,27 @@ export default function PricingConfigPage() {
               </ul>
               <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
                 <button
-                  onClick={() => setDraft({ code: p.code, name: p.name, priceInr: String(p.priceInr), priceCny: String(p.priceCny) })}
+                  onClick={() => setDraft({ code: p.code, title: p.name, name: p.name, priceInr: String(p.priceInr), priceCny: String(p.priceCny) })}
                   className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  aria-label={`Edit ${p.name} price`}
-                ><Pencil className="w-4 h-4" /> Edit price</button>
+                  aria-label={`Edit ${p.name} plan`}
+                ><Pencil className="w-4 h-4" /> Edit plan</button>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      <Modal open={!!draft} onClose={() => !saving && setDraft(null)} title={draft ? `${draft.name} plan price` : ""}>
+      <Modal open={!!draft} onClose={() => !saving && setDraft(null)} title={draft ? `Edit ${draft.title} plan` : ""}>
         {draft && (
           <form onSubmit={(e) => { e.preventDefault(); save(); }} className="space-y-4">
+            <Field label="Plan name">
+              <input type="text" maxLength={100} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={INPUT} autoFocus />
+              <span className="mt-1 block text-xs text-slate-500">
+                Buyers see this name on the upgrade window and their profile. Keep it as &ldquo;{DEFAULT_NAMES[draft.code] ?? draft.title}&rdquo; to show the built-in name in each language.
+              </span>
+            </Field>
             <Field label="Price in India (₹ per month)">
-              <input type="number" min="0" step="0.01" value={draft.priceInr} onChange={(e) => setDraft({ ...draft, priceInr: e.target.value })} className={INPUT} autoFocus />
+              <input type="number" min="0" step="0.01" value={draft.priceInr} onChange={(e) => setDraft({ ...draft, priceInr: e.target.value })} className={INPUT} />
             </Field>
             <Field label="Price in China (¥ per month)">
               <input type="number" min="0" step="0.01" value={draft.priceCny} onChange={(e) => setDraft({ ...draft, priceCny: e.target.value })} className={INPUT} />
@@ -107,7 +120,7 @@ export default function PricingConfigPage() {
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setDraft(null)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancel</button>
               <button type="submit" disabled={saving} className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-400 disabled:opacity-50">
-                {saving && <Loader2 className="w-4 h-4 animate-spin" />}Save price
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}Save plan
               </button>
             </div>
           </form>
@@ -118,6 +131,9 @@ export default function PricingConfigPage() {
     </div>
   );
 }
+
+/** The names the plans start with (see customPlanName): keeping one shows the translated name. */
+const DEFAULT_NAMES: Record<string, string> = { free: "Free", pro: "Pro", enterprise: "Enterprise" };
 
 const INPUT = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500";
 
