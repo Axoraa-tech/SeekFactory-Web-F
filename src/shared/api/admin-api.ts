@@ -312,8 +312,9 @@ export const adminData = {
     adminRequest<FactoryPlanContent>("settings/factory-plan-content", { method: "PUT", body: JSON.stringify(content) }),
   /** Back to the built-in text. */
   resetFactoryPlanContent: () => adminRequest<void>("settings/factory-plan-content", { method: "DELETE" }),
-  setBuyerPlanPrice: (code: string, prices: { priceInr: number; priceCny: number }) =>
-    adminRequest<void>(`pricing/buyer-plans/${code}`, { method: "PUT", body: JSON.stringify(prices) }),
+  /** Prices and the name buyers see; leave name out to keep the current one. */
+  setBuyerPlan: (code: string, plan: { priceInr: number; priceCny: number; name?: string }) =>
+    adminRequest<void>(`pricing/buyer-plans/${code}`, { method: "PUT", body: JSON.stringify(plan) }),
 
   plans: () => adminRequest<AdminPlan[]>("pricing/plans"),
   createPlan: (plan: { name: string; priceUsd: number; features: string[] }) =>

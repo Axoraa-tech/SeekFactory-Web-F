@@ -40,7 +40,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-ink text-base">{t("membership.standardBuyer")}</h3>
+              <h3 className="font-extrabold text-ink text-base">{display.name("free", t("membership.standardBuyer"))}</h3>
               {currentTier === "free" && (
                 <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white">
                   {t("membership.active")}
@@ -49,8 +49,9 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             </div>
             <div>
               <span className="text-2xl font-black text-ink">{display.free.main}</span>
-              <span className="text-xs text-ink-muted"> / forever</span>
+              <span className="text-xs text-ink-muted">{display.freeIsPaid ? " / month" : " / forever"}</span>
             </div>
+            <BilledAs billed={display.free.billed} className="-mt-1 text-[11px] font-semibold text-ink-muted" />
             <ul className="space-y-2 text-xs text-ink-muted">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> {t("membership.browse500VerifiedPlants")}
@@ -87,7 +88,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
               {t("membership.mostPopular")}
             </span>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-ink text-base">{t("membership.proSourcingLead")}</h3>
+              <h3 className="font-extrabold text-ink text-base">{display.name("pro", t("membership.proSourcingLead"))}</h3>
               {currentTier === "pro" && (
                 <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white">
                   {t("membership.active")}
@@ -140,7 +141,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-ink text-base">{t("membership.enterpriseVip")}</h3>
+              <h3 className="font-extrabold text-ink text-base">{display.name("enterprise", t("membership.enterpriseVip"))}</h3>
               {currentTier === "enterprise" && (
                 <span className="rounded-full bg-amber-500 text-white px-2 py-0.5 text-[10px] font-bold">
                   {t("membership.active")}

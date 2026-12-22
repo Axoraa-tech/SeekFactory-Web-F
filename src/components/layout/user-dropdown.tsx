@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/avatar";
 import type { BuyerPlanTier, BuyerProfile } from "@/entities/user";
 import { getApi } from "@/shared/api";
+import { customPlanName, useBuyerPlan } from "@/features/subscription";
 import { resetFollowStore } from "@/features/engagement/follow-store";
 import { resetUnreadCounts, useUnreadCounts } from "@/features/inbox/unread-store";
 
@@ -41,6 +42,7 @@ export function UserDropdown({
   notificationCount: initialNotificationCount = 0,
 }: UserDropdownProps) {
   const t = useTranslations();
+  const { plans } = useBuyerPlan();
   const { messages: messageCount, notifications: notificationCount } = useUnreadCounts({
     messages: initialMessageCount,
     notifications: initialNotificationCount,
@@ -138,7 +140,7 @@ export function UserDropdown({
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-semibold text-brand-blue">
                     <Sparkles className="h-3 w-3 text-brand-blue" />
-                    {user.role === "Supplier" ? t("userMenu.manufacturer") : t(PLAN_KEYS[user.plan ?? "free"])}
+                    {user.role === "Supplier" ? t("userMenu.manufacturer") : customPlanName(plans, user.plan ?? "free") ?? t(PLAN_KEYS[user.plan ?? "free"])}
                   </span>
                 </div>
               </div>

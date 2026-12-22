@@ -1,7 +1,7 @@
 "use client";
 
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
-import { planPriceLabel, useBuyerPlan, type BuyerPlanTier } from "./use-buyer-plan";
+import { customPlanName, planPriceLabel, useBuyerPlan, type BuyerPlanTier } from "./use-buyer-plan";
 import { RatesCredit } from "./local-price-hint";
 
 export type PlanPriceDisplay = {
@@ -30,7 +30,11 @@ export function usePlanDisplay() {
 
   const pro = show("pro", pricing.proAmount, pricing.proPriceFormatted);
   return {
-    free: show("free", 0, pricing.freePrice),
+    free: show("free", pricing.freeAmount, pricing.freePrice),
+    /** True once an admin gives the Free plan a price: it is then shown per month, not "forever". */
+    freeIsPaid: (pricing.freeAmount ?? 0) > 0,
+    /** The name an admin gave the plan, or the screen's own (translated) name while it has none. */
+    name: (code: BuyerPlanTier, fallback: string) => customPlanName(plans, code) ?? fallback,
     pro,
     enterprise: show("enterprise", pricing.enterpriseAmount, pricing.enterprisePrice),
     /** Shown after the converted price only when no conversion happened ("(1 Rs)" / "(¥10)"). */

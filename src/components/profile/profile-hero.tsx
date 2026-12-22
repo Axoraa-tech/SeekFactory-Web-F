@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/cn";
 import type { BuyerProfile } from "@/entities/user";
 import type { MembershipTier, ProfileFormData } from "./profile-types";
 import { useTranslations } from "next-intl";
+import { customPlanName, useBuyerPlan } from "@/features/subscription";
 
 type Props = {
   user: BuyerProfile;
@@ -39,6 +40,7 @@ export function ProfileHero({
   onLogout,
 }: Props) {
   const t = useTranslations();
+  const { plans } = useBuyerPlan();
   return (
     <section className="glass-panel-liquid glass-fade-in overflow-hidden">
       {/* Cover banner */}
@@ -98,7 +100,7 @@ export function ProfileHero({
                   )}
                 >
                   <Sparkles className="h-3 w-3" />
-                  {t(tierLabel(currentTier))}
+                  {customPlanName(plans, currentTier) ?? t(tierLabel(currentTier))}
                 </span>
               </div>
 

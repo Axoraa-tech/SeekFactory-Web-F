@@ -217,7 +217,7 @@ export function UpgradePlanModal() {
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold text-slate-900 text-xs sm:text-sm tracking-tight">{t("upgrade.freeBuyer")}</h3>
+                  <h3 className="font-bold text-slate-900 text-xs sm:text-sm tracking-tight">{display.name("free", t("upgrade.freeBuyer"))}</h3>
                   {tier === "free" && (
                     <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[9px] font-bold text-slate-700">
                       {t("membership.currentPlan")}
@@ -229,8 +229,9 @@ export function UpgradePlanModal() {
                   <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans">
                     {display.free.main}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-500"> / forever</span>
+                  <span className="text-[11px] font-medium text-slate-500">{display.freeIsPaid ? " / month" : " / forever"}</span>
                 </div>
+                <BilledAs billed={display.free.billed} />
 
                 <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-600 pt-0.5">
                   <li className="flex items-center gap-2">
@@ -303,7 +304,7 @@ export function UpgradePlanModal() {
                     )}
                   >
                     <Sparkles className="h-3.5 w-3.5 text-amber-500 fill-amber-400 shrink-0" />
-                    <span>{t("upgrade.proSourcingPass")}</span>
+                    <span>{display.name("pro", t("upgrade.proSourcingPass"))}</span>
                   </h3>
                   {(tier === "pro" || tier === "enterprise") && (
                     <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold text-white shadow-2xs">
