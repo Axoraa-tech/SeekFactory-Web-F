@@ -1,7 +1,7 @@
 "use client";
 
 import { useRegionalSettings } from "@/shared/i18n/regional-context";
-import { customPlanName, planPriceLabel, useBuyerPlan, type BuyerPlanTier } from "./use-buyer-plan";
+import { customPlanName, planPeriodKey, planPriceLabel, useBuyerPlan, type BuyerPlanTier } from "./use-buyer-plan";
 import { RatesCredit } from "./local-price-hint";
 
 export type PlanPriceDisplay = {
@@ -18,7 +18,7 @@ export type PlanPriceDisplay = {
  */
 export function usePlanDisplay() {
   const { pricing, region, plans } = useBuyerPlan();
-  const { formatConverted, selectedCurrency } = useRegionalSettings();
+  const { formatConverted, selectedCurrency, t } = useRegionalSettings();
   const loaded = plans.length > 0;
 
   const show = (code: BuyerPlanTier, amount: number | null, sameCurrencyLabel: string): PlanPriceDisplay => {
@@ -31,8 +31,8 @@ export function usePlanDisplay() {
   const pro = show("pro", pricing.proAmount, pricing.proPriceFormatted);
   return {
     free: show("free", pricing.freeAmount, pricing.freePrice),
-    /** True once an admin gives the Free plan a price: it is then shown per month, not "forever". */
-    freeIsPaid: (pricing.freeAmount ?? 0) > 0,
+    /** What follows the price: "one-time", "/ month", "/ year" as set by an admin; "/ forever" while Free costs nothing. */
+    period: (code: BuyerPlanTier) => t(planPeriodKey(plans, code, pricing[`${code}Amount`])),
     /** The name an admin gave the plan, or the screen's own (translated) name while it has none. */
     name: (code: BuyerPlanTier, fallback: string) => customPlanName(plans, code) ?? fallback,
     pro,

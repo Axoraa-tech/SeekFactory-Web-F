@@ -16,9 +16,7 @@ interface SubscriptionPricing {
   proPrice: string;          // "1 Rs" or "10 Yuan"
   proPriceFormatted: string; // "₹1" or "10 Yuan"
   proPriceSub: string;       // "1 Rs" or "¥10"
-  proPriceLabel: string;     // "₹1 (1 Rs) / month" or "10 Yuan (¥10) / month"
   enterprisePrice: string;   // "₹10" or "50 Yuan"
-  enterprisePriceLabel: string; // "₹10 (10 Rs) / month" or "50 Yuan (¥50) / month"
   currencySymbol: string;    // "₹" or "¥"
   currencyCode: string;      // "INR" or "CNY"
   regionName: string;        // "India" or "China"
@@ -58,9 +56,7 @@ export function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): Su
       proPrice: pro === null ? unknown : `${trim(pro)} Rs`,
       proPriceFormatted: pro === null ? unknown : `₹${trim(pro)}`,
       proPriceSub: pro === null ? unknown : `${trim(pro)} Rs`,
-      proPriceLabel: pro === null ? unknown : `₹${trim(pro)} (${trim(pro)} Rs) / month`,
       enterprisePrice: enterprise === null ? unknown : `₹${trim(enterprise)}`,
-      enterprisePriceLabel: enterprise === null ? unknown : `₹${trim(enterprise)} (${trim(enterprise)} Rs) / month`,
     };
   }
   return {
@@ -72,9 +68,7 @@ export function buildPricing(plans: BuyerPlan[], region: SubscriptionRegion): Su
     proPrice: pro === null ? unknown : `${trim(pro)} Yuan`,
     proPriceFormatted: pro === null ? unknown : `${trim(pro)} Yuan`,
     proPriceSub: pro === null ? unknown : `¥${trim(pro)}`,
-    proPriceLabel: pro === null ? unknown : `${trim(pro)} Yuan (¥${trim(pro)}) / month`,
     enterprisePrice: enterprise === null ? unknown : `${trim(enterprise)} Yuan`,
-    enterprisePriceLabel: enterprise === null ? unknown : `${trim(enterprise)} Yuan (¥${trim(enterprise)}) / month`,
   };
 }
 
@@ -94,6 +88,15 @@ export function customPlanName(plans: BuyerPlan[], code: BuyerPlanTier): string 
   const name = plans.find((p) => p.code === code)?.name?.trim();
   if (!name || name.toLowerCase() === DEFAULT_PLAN_NAMES[code].toLowerCase()) return null;
   return name;
+}
+
+/** Translation key for what follows a plan's price: "one-time", "/ month", "/ year", or "/ forever" for a free Free plan. */
+export function planPeriodKey(plans: BuyerPlan[], code: BuyerPlanTier, amount: number | null): string {
+  if (code === "free" && !amount) return "plans.period.forever";
+  const period = plans.find((p) => p.code === code)?.billingPeriod;
+  if (period === "MONTHLY") return "plans.period.monthly";
+  if (period === "YEARLY") return "plans.period.yearly";
+  return "plans.period.oneTime";
 }
 
 /** `redirected` means the buyer was sent on to sign in or pay, so callers should not show an error. */

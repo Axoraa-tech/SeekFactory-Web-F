@@ -1638,7 +1638,13 @@
     "billedAs": "Abgerechnet als {amount}",
     "signInToChangeYour": "Melden Sie sich an, um Ihren Tarif zu ändern",
     "couldNotChangeYourPlan": "Ihr Tarif konnte nicht geändert werden",
-    "plansAreUnavailable": "Tarife sind nicht verfügbar"
+    "plansAreUnavailable": "Tarife sind nicht verfügbar",
+    "period": {
+      "oneTime": "einmalig",
+      "monthly": "/ Monat",
+      "yearly": "/ Jahr",
+      "forever": "/ dauerhaft"
+    }
   },
   "meta": {
     "forgotPassword": {

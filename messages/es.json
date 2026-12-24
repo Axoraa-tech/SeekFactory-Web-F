@@ -1638,7 +1638,13 @@
     "billedAs": "Se factura como {amount}",
     "signInToChangeYour": "Inicia sesión para cambiar tu plan",
     "couldNotChangeYourPlan": "No se pudo cambiar tu plan",
-    "plansAreUnavailable": "Los planes no están disponibles"
+    "plansAreUnavailable": "Los planes no están disponibles",
+    "period": {
+      "oneTime": "pago único",
+      "monthly": "/ mes",
+      "yearly": "/ año",
+      "forever": "/ para siempre"
+    }
   },
   "meta": {
     "forgotPassword": {

@@ -1638,7 +1638,13 @@
     "billedAs": "Billed as {amount}",
     "signInToChangeYour": "Sign in to change your plan",
     "couldNotChangeYourPlan": "Could not change your plan",
-    "plansAreUnavailable": "Plans are unavailable"
+    "plansAreUnavailable": "Plans are unavailable",
+    "period": {
+      "oneTime": "one-time",
+      "monthly": "/ month",
+      "yearly": "/ year",
+      "forever": "/ forever"
+    }
   },
   "meta": {
     "forgotPassword": {

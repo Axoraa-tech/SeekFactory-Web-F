@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { adminData, type AdminUser } from "@/shared/api/admin-api";
 import {
-  DataTable, FilterChips, PageHeader, Pagination, Pill, SearchInput, Toggle,
+  DataTable, FilterChips, MobileNumber, PageHeader, Pagination, Pill, SearchInput, Toggle,
   formatDate, initials, useAdminList, useDebounced, useToast, type Column,
 } from "@/features/admin/ui";
 
@@ -47,11 +47,12 @@ export default function AdminUsersPage() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{initials(u.name)}</span>
           <div className="min-w-0">
             <p className="font-medium text-slate-900 truncate">{u.name}</p>
-            <p className="text-xs text-slate-500 truncate">{u.email || u.phone || "—"}</p>
+            <p className="text-xs text-slate-500 truncate">{u.email || "—"}</p>
           </div>
         </div>
       ),
     },
+    { key: "mobile", header: "Mobile", cell: (u) => <MobileNumber phone={u.phone} /> },
     {
       key: "role",
       header: "Role",

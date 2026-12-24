@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Pencil } from "lucide-react";
 import { AdminApiError, adminData, type AdminBuyerPlan } from "@/shared/api/admin-api";
+import type { BillingPeriod } from "@/entities/plan";
 import { Modal, PageHeader, Pill, useToast } from "@/features/admin/ui";
 import { FactoryPlansSection } from "./factory-plans-section";
 
 /** `title` is the name the plan had when the window opened; `name` is the one being typed. */
-type Draft = { code: string; title: string; name: string; priceInr: string; priceCny: string };
+type Draft = { code: string; title: string; name: string; priceInr: string; priceCny: string; billingPeriod: BillingPeriod };
 
 const trim = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
@@ -47,7 +48,7 @@ export default function PricingConfigPage() {
     }
     setSaving(true);
     try {
-      await adminData.setBuyerPlan(draft.code, { name, priceInr, priceCny });
+      await adminData.setBuyerPlan(draft.code, { name, priceInr, priceCny, billingPeriod: draft.billingPeriod });
       toast("success", `${name} plan updated`);
       setDraft(null);
       await load();
@@ -62,7 +63,7 @@ export default function PricingConfigPage() {
     <div>
       <PageHeader
         title="Pricing Config"
-        subtitle="Buyer plans (monthly) and factory membership plans (yearly). Changes apply to the upgrade screens immediately."
+        subtitle="Buyer plans and factory membership plans (yearly). Changes apply to the upgrade screens immediately."
       />
 
       {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error} <button onClick={load} className="underline font-medium">Retry</button></p>}
@@ -79,7 +80,7 @@ export default function PricingConfigPage() {
                 <div>
                   <p className="text-lg font-semibold text-slate-900">{p.name}</p>
                   <p className="mt-1 text-3xl font-bold text-slate-900 tabular-nums">
-                    ₹{trim(p.priceInr)}<span className="text-sm font-normal text-slate-500"> /month</span>
+                    ₹{trim(p.priceInr)}<span className="text-sm font-normal text-slate-500"> {PERIODS[p.billingPeriod ?? "ONE_TIME"].suffix}</span>
                   </p>
                   <p className="mt-0.5 text-sm font-medium text-slate-600 tabular-nums">¥{trim(p.priceCny)} <span className="font-normal text-slate-500">in China</span></p>
                 </div>
@@ -92,7 +93,7 @@ export default function PricingConfigPage() {
               </ul>
               <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
                 <button
-                  onClick={() => setDraft({ code: p.code, title: p.name, name: p.name, priceInr: String(p.priceInr), priceCny: String(p.priceCny) })}
+                  onClick={() => setDraft({ code: p.code, title: p.name, name: p.name, priceInr: String(p.priceInr), priceCny: String(p.priceCny), billingPeriod: p.billingPeriod ?? "ONE_TIME" })}
                   className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   aria-label={`Edit ${p.name} plan`}
                 ><Pencil className="w-4 h-4" /> Edit plan</button>
@@ -111,11 +112,19 @@ export default function PricingConfigPage() {
                 Buyers see this name on the upgrade window and their profile. Keep it as &ldquo;{DEFAULT_NAMES[draft.code] ?? draft.title}&rdquo; to show the built-in name in each language.
               </span>
             </Field>
-            <Field label="Price in India (₹ per month)">
+            <Field label="Price in India (₹)">
               <input type="number" min="0" step="0.01" value={draft.priceInr} onChange={(e) => setDraft({ ...draft, priceInr: e.target.value })} className={INPUT} />
             </Field>
-            <Field label="Price in China (¥ per month)">
+            <Field label="Price in China (¥)">
               <input type="number" min="0" step="0.01" value={draft.priceCny} onChange={(e) => setDraft({ ...draft, priceCny: e.target.value })} className={INPUT} />
+            </Field>
+            <Field label="Billing">
+              <select value={draft.billingPeriod} onChange={(e) => setDraft({ ...draft, billingPeriod: e.target.value as BillingPeriod })} className={INPUT}>
+                {(Object.keys(PERIODS) as BillingPeriod[]).map((k) => <option key={k} value={k}>{PERIODS[k].label}</option>)}
+              </select>
+              <span className="mt-1 block text-xs text-slate-500">
+                Shown next to the price. Plans don&apos;t renew or expire by themselves, whichever you choose.
+              </span>
             </Field>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setDraft(null)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancel</button>
@@ -131,6 +140,12 @@ export default function PricingConfigPage() {
     </div>
   );
 }
+
+const PERIODS: Record<BillingPeriod, { label: string; suffix: string }> = {
+  ONE_TIME: { label: "One-time", suffix: "one-time" },
+  MONTHLY: { label: "Every month", suffix: "/month" },
+  YEARLY: { label: "Every year", suffix: "/year" },
+};
 
 /** The names the plans start with (see customPlanName): keeping one shows the translated name. */
 const DEFAULT_NAMES: Record<string, string> = { free: "Free", pro: "Pro", enterprise: "Enterprise" };

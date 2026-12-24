@@ -229,7 +229,7 @@ export function UpgradePlanModal() {
                   <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans">
                     {display.free.main}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-500">{display.freeIsPaid ? " / month" : " / forever"}</span>
+                  <span className="text-[11px] font-medium text-slate-500">{display.period("free")}</span>
                 </div>
                 <BilledAs billed={display.free.billed} />
 
@@ -327,7 +327,7 @@ export function UpgradePlanModal() {
                       ({display.proSub})
                     </span>
                   )}
-                  <span className="text-[11px] font-medium text-slate-500"> / month</span>
+                  <span className="text-[11px] font-medium text-slate-500">{display.period("pro")}</span>
                 </div>
                 <BilledAs billed={display.pro.billed} />
 
@@ -420,7 +420,7 @@ export function UpgradePlanModal() {
                   <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans">
                     {display.enterprise.main}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-500"> / month</span>
+                  <span className="text-[11px] font-medium text-slate-500">{display.period("enterprise")}</span>
                 </div>
                 <BilledAs billed={display.enterprise.billed} />
                 <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-700 pt-0.5">

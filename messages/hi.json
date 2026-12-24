@@ -1638,7 +1638,13 @@
     "billedAs": "{amount} के रूप में बिल किया जाएगा",
     "signInToChangeYour": "अपना प्लान बदलने के लिए साइन इन करें",
     "couldNotChangeYourPlan": "आपका प्लान बदला नहीं जा सका",
-    "plansAreUnavailable": "प्लान उपलब्ध नहीं हैं"
+    "plansAreUnavailable": "प्लान उपलब्ध नहीं हैं",
+    "period": {
+      "oneTime": "एक बार का भुगतान",
+      "monthly": "/ माह",
+      "yearly": "/ वर्ष",
+      "forever": "/ हमेशा"
+    }
   },
   "meta": {
     "forgotPassword": {
