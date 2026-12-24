@@ -8,7 +8,7 @@ import { ReviewDrawer, StatusPill } from "./review-drawer";
 import { usePendingApprovals } from "@/features/admin/pending-approvals";
 import { adminData, type AdminManufacturer, type AdminPlan } from "@/shared/api/admin-api";
 import {
-  DataTable, FilterChips, PageHeader, Pagination, Pill, SearchInput,
+  DataTable, FilterChips, MobileNumber, PageHeader, Pagination, Pill, SearchInput,
   formatDate, initials, useAdminList, useDebounced, useToast, type Column,
 } from "@/features/admin/ui";
 
@@ -96,6 +96,7 @@ function ManufacturersView() {
         </div>
       ),
     },
+    { key: "mobile", header: "Mobile", cell: (m) => <MobileNumber phone={m.ownerPhone} /> },
     {
       key: "activity",
       header: "Products / Reels / Quotes",
@@ -148,7 +149,7 @@ function ManufacturersView() {
         actions={pending > 0 ? <Pill tone="amber">{pending} awaiting review</Pill> : undefined}
       />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SearchInput value={q} onChange={reset(setQ)} placeholder="Search name, location, owner" />
+        <SearchInput value={q} onChange={reset(setQ)} placeholder="Search name, location, owner, phone" />
         <FilterChips<Filter>
           value={filter}
           onChange={reset(setFilter)}

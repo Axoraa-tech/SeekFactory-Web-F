@@ -1638,7 +1638,13 @@
     "billedAs": "يُفوتر بمبلغ {amount}",
     "signInToChangeYour": "سجّل الدخول لتغيير خطتك",
     "couldNotChangeYourPlan": "تعذّر تغيير خطتك",
-    "plansAreUnavailable": "الخطط غير متاحة"
+    "plansAreUnavailable": "الخطط غير متاحة",
+    "period": {
+      "oneTime": "دفعة واحدة",
+      "monthly": "/ شهر",
+      "yearly": "/ سنة",
+      "forever": "/ للأبد"
+    }
   },
   "meta": {
     "forgotPassword": {

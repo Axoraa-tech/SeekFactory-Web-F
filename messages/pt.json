@@ -1638,7 +1638,13 @@
     "billedAs": "Cobrado como {amount}",
     "signInToChangeYour": "Entre para alterar seu plano",
     "couldNotChangeYourPlan": "Não foi possível alterar seu plano",
-    "plansAreUnavailable": "Os planos não estão disponíveis"
+    "plansAreUnavailable": "Os planos não estão disponíveis",
+    "period": {
+      "oneTime": "pagamento único",
+      "monthly": "/ mês",
+      "yearly": "/ ano",
+      "forever": "/ para sempre"
+    }
   },
   "meta": {
     "forgotPassword": {

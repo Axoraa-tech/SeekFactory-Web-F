@@ -1638,7 +1638,13 @@
     "billedAs": "Facturé {amount}",
     "signInToChangeYour": "Connectez-vous pour changer d'offre",
     "couldNotChangeYourPlan": "Impossible de changer votre offre",
-    "plansAreUnavailable": "Les offres sont indisponibles"
+    "plansAreUnavailable": "Les offres sont indisponibles",
+    "period": {
+      "oneTime": "paiement unique",
+      "monthly": "/ mois",
+      "yearly": "/ an",
+      "forever": "/ à vie"
+    }
   },
   "meta": {
     "forgotPassword": {

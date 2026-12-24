@@ -7,7 +7,7 @@
  */
 
 import type { FactoryCertificate } from "@/entities/factory-certificate";
-import type { FactoryPlanContent } from "@/entities/plan";
+import type { BillingPeriod, FactoryPlanContent } from "@/entities/plan";
 import type { ShowcaseMode } from "@/features/feed/load-showcase";
 
 export type AnalyticsPeriod = 7 | 30 | 90 | 365;
@@ -49,7 +49,7 @@ export interface AdminUser {
 
 export interface AdminManufacturer {
   id: string; slug: string; name: string; logoUrl?: string; country?: string; location?: string;
-  verified: boolean; premium: boolean; planId?: string; planName?: string; ownerName?: string; ownerEmail?: string;
+  verified: boolean; premium: boolean; planId?: string; planName?: string; ownerName?: string; ownerEmail?: string; ownerPhone?: string;
   productCount: number; reelCount: number; quoteCount: number; followerCount: number; createdAt?: string;
   verificationStatus?: VerificationStatus; submittedAt?: string;
 }
@@ -176,7 +176,7 @@ export interface AdminManufacturerPlanInput {
 
 export interface AdminBuyerPlan {
   /** Lower case: free, pro, enterprise */
-  code: string; name: string; priceInr: number; priceCny: number; features: string[];
+  code: string; name: string; priceInr: number; priceCny: number; billingPeriod?: BillingPeriod; features: string[];
 }
 
 export type PaymentStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -312,8 +312,8 @@ export const adminData = {
     adminRequest<FactoryPlanContent>("settings/factory-plan-content", { method: "PUT", body: JSON.stringify(content) }),
   /** Back to the built-in text. */
   resetFactoryPlanContent: () => adminRequest<void>("settings/factory-plan-content", { method: "DELETE" }),
-  /** Prices and the name buyers see; leave name out to keep the current one. */
-  setBuyerPlan: (code: string, plan: { priceInr: number; priceCny: number; name?: string }) =>
+  /** Prices, the name buyers see and the billing period; leave name or period out to keep the current one. */
+  setBuyerPlan: (code: string, plan: { priceInr: number; priceCny: number; name?: string; billingPeriod?: BillingPeriod }) =>
     adminRequest<void>(`pricing/buyer-plans/${code}`, { method: "PUT", body: JSON.stringify(plan) }),
 
   plans: () => adminRequest<AdminPlan[]>("pricing/plans"),

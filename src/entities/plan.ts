@@ -1,10 +1,15 @@
 import type { BuyerPlanTier } from "./user";
 
+/** How a buyer plan's price is described. Wording only: nothing renews or expires by itself. */
+export type BillingPeriod = "ONE_TIME" | "MONTHLY" | "YEARLY";
+
 export type BuyerPlan = {
   code: BuyerPlanTier;
   name: string;
   priceInr: number;
   priceCny: number;
+  /** Missing from an older backend: treated as one-time. */
+  billingPeriod?: BillingPeriod;
   features: string[];
 };
 

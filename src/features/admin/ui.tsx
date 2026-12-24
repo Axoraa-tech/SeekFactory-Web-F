@@ -325,6 +325,16 @@ export function formatDate(iso?: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** A mobile number in a table, tap to call. Accounts made before mobile numbers were required have none. */
+export function MobileNumber({ phone }: { phone?: string }) {
+  if (!phone) return <span className="whitespace-nowrap text-slate-400">Not given</span>;
+  return (
+    <a href={`tel:${phone}`} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap tabular-nums text-slate-700 hover:text-orange-600 hover:underline">
+      {phone}
+    </a>
+  );
+}
+
 export function initials(name?: string) {
   return (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 }

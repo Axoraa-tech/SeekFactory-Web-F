@@ -49,7 +49,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             </div>
             <div>
               <span className="text-2xl font-black text-ink">{display.free.main}</span>
-              <span className="text-xs text-ink-muted">{display.freeIsPaid ? " / month" : " / forever"}</span>
+              <span className="text-xs text-ink-muted"> {display.period("free")}</span>
             </div>
             <BilledAs billed={display.free.billed} className="-mt-1 text-[11px] font-semibold text-ink-muted" />
             <ul className="space-y-2 text-xs text-ink-muted">
@@ -98,7 +98,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-black text-ink">{display.pro.main}</span>
               {display.proSub && <span className="text-xs font-bold text-brand-blue">({display.proSub})</span>}
-              <span className="text-xs text-ink-muted"> / month</span>
+              <span className="text-xs text-ink-muted"> {display.period("pro")}</span>
             </div>
             <BilledAs billed={display.pro.billed} className="-mt-1 text-[11px] font-semibold text-ink-muted" />
             <ul className="space-y-2 text-xs text-ink font-medium">
@@ -150,7 +150,7 @@ export function ProfileMembershipPanel({ currentTier, onUpgradeTier }: Props) {
             </div>
             <div>
               <span className="text-2xl font-black text-ink">{display.enterprise.main}</span>
-              <span className="text-xs text-ink-muted"> / month</span>
+              <span className="text-xs text-ink-muted"> {display.period("enterprise")}</span>
             </div>
             <BilledAs billed={display.enterprise.billed} className="-mt-1 text-[11px] font-semibold text-ink-muted" />
             <ul className="space-y-2 text-xs text-ink-muted">

@@ -1638,7 +1638,13 @@
     "billedAs": "{amount} で請求",
     "signInToChangeYour": "プランを変更するにはログインしてください",
     "couldNotChangeYourPlan": "プランを変更できませんでした",
-    "plansAreUnavailable": "プランをご利用いただけません"
+    "plansAreUnavailable": "プランをご利用いただけません",
+    "period": {
+      "oneTime": "買い切り",
+      "monthly": "/ 月",
+      "yearly": "/ 年",
+      "forever": "/ 無期限"
+    }
   },
   "meta": {
     "forgotPassword": {

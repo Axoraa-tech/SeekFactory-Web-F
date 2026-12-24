@@ -1638,7 +1638,13 @@
     "billedAs": "实际收费 {amount}",
     "signInToChangeYour": "请先登录再更换方案",
     "couldNotChangeYourPlan": "方案更换失败",
-    "plansAreUnavailable": "暂无可用方案"
+    "plansAreUnavailable": "暂无可用方案",
+    "period": {
+      "oneTime": "一次性付费",
+      "monthly": "/ 月",
+      "yearly": "/ 年",
+      "forever": "/ 永久"
+    }
   },
   "meta": {
     "forgotPassword": {
